@@ -1,0 +1,26 @@
+{
+  "bugs": {
+    "ackBeforeFsync": false,
+    "noCrcCheck": false,
+    "truncateBeforeSnapshotDurable": false,
+    "noDirFsyncAfterRename": false,
+    "snapshotInPlace": true
+  },
+  "trace": {
+    "traceVersion": 1,
+    "seed": null,
+    "ops": [
+      { "type": "put", "key": "k0", "value": "v1" },
+      { "type": "checkpoint" },
+      { "type": "put", "key": "k1", "value": "v2" },
+      { "type": "checkpoint" }
+    ],
+    "crashBeforeDiskOp": 11,
+    "crashDecisions": [{ "keep": "all" }, { "keep": "torn", "tornBytes": 6 }]
+  },
+  "expect": {
+    "passed": false,
+    "signature": "RECOVERY_CRASHED",
+    "key": null
+  }
+}
