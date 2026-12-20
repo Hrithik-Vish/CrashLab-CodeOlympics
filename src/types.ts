@@ -8,7 +8,7 @@ export type Op =
   | { type: "put"; key: string; value: string }
   | { type: "checkpoint" };
 
-// ===== Crash description =====A
+// ===== Crash description =====
 export type CrashKeep = "all" | "none" | "torn";
 
 export interface CrashDecision {
