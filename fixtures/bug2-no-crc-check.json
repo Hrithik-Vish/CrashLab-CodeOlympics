@@ -1,0 +1,21 @@
+{
+  "bugs": {
+    "ackBeforeFsync": false,
+    "noCrcCheck": true,
+    "truncateBeforeSnapshotDurable": false,
+    "noDirFsyncAfterRename": false,
+    "snapshotInPlace": false
+  },
+  "trace": {
+    "traceVersion": 1,
+    "seed": null,
+    "ops": [{ "type": "put", "key": "k0", "value": "v1" }],
+    "crashBeforeDiskOp": 1,
+    "crashDecisions": [{ "keep": "torn", "tornBytes": 12 }]
+  },
+  "expect": {
+    "passed": false,
+    "signature": "CORRUPT_VALUE",
+    "key": "k0"
+  }
+}
