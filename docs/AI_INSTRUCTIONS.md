@@ -14,9 +14,9 @@ You are helping build **CrashLab**, a crash-testing tool for a write-ahead-log k
 4. **Only edit files owned by my half** (see section 2 of `docs/work-distribution.md`). If a change is needed in another file, stop and tell me.
 5. **Do not edit `docs/contract.md` or `src/types.ts`** unless I explicitly tell you to. If I do, show me the diff and remind me to inform my teammate immediately and add a Decision Log row and version bump.
 6. **Determinism:** inside the simulation (disk, database, checker, `execute`) never use `Math.random()`, `Date.now()`, `new Date()`, `performance.now()`, `node:fs`, or network. Randomness exists only in `generator.ts` via `mulberry32`.
-7. **Dependencies:** only `tsx`, `vitest`, `commander`, `picocolors` and Node built-ins. Ask before adding anything.
+7. **Dependencies:** only `tsx`, `vitest`, `commander`, `picocolors`, `@biomejs/biome` (dev), `typescript` (dev), `@types/node` (dev), `fast-check` (dev, only under `test/`) and Node built-ins. Ask before adding anything.
 8. **Follow the exact behavior rules** in contract section 9 (disk semantics, byte formats, order of disk operations, recovery steps, checker rules). Order of disk operations matters; do not "optimize" it.
-9. **Quality gate:** code must pass `npx tsc --noEmit` and `npm test`. Write tests required by contract section 13 for the code you write.
+9. **Quality gate:** code must pass `npm run check` (Biome, `tsc --noEmit`, tests). Write tests required by contract section 13 for the code you write.
 10. **When you finish a task,** list: files changed, which contract sections the code implements, and anything you were unsure about.
 11. **If you notice a bug, ambiguity, or contradiction in the contract itself,** report it to me instead of working around it.
 

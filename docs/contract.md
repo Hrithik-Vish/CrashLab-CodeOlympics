@@ -1,8 +1,8 @@
 # CrashLab Contract
 
-**Contract version:** 0.1.0 (DRAFT, becomes 1.0.0 when both teammates approve)
-**Last updated:** 2026-12-16
-**Status:** DRAFT, pending review
+**Contract version:** 1.3.0
+**Last updated:** 2026-12-18
+**Status:** Version 1.2.1 was approved by both owners; the D-025 through D-027 amendments were approved by the user, with co-owner acknowledgement pending.
 
 ---
 
@@ -91,12 +91,14 @@ seed -> generateTrace -> Trace --execute(trace, bugs)--> events + result
 ```
 
 - **Half 1, System Under Test:** `disk.ts`, `wal-format.ts`, `kv.ts`, `checker.ts`, `execute.ts`.
-- **Half 2, Test Machinery:** `prng.ts`, `generator.ts`, `runner.ts`, `shrink.ts`, `stats.ts`, `cli.ts`, `stub-execute.ts`.
-- **Shared / contract-owned:** `src/types.ts`, `docs/*`, `package.json`, `tsconfig.json`, `vitest.config.ts`.
+- **Half 2, Test Machinery:** `prng.ts`, `generator.ts`, `runner.ts`, `shrink.ts`, `stats.ts`, `cli.ts`.
+- **Shared / contract-owned:** `src/types.ts`, `docs/*`, `package.json`, `tsconfig.json`, `vitest.config.ts`, `biome.json`, `.gitattributes`, `.github/workflows/crashlab-ci.yml`.
 
 Half 2 MUST call Half 1 only through `execute()` (section 8). Half 1 MUST NOT import anything from Half 2's files.
 
-Who owns which half: see `docs/work-distribution.md`.
+Who owns which half: Hrithik owns Half 2; the teammate owns Half 1 (D-014). Details in `docs/work-distribution.md`.
+
+**Repository:** https://github.com/Hrithik-Vish/CrashLab (private for now, public later).
 
 ---
 
@@ -104,26 +106,33 @@ Who owns which half: see `docs/work-distribution.md`.
 
 | Item | Decision |
 |---|---|
-| Language | TypeScript (strict mode) |
+| Language | TypeScript (strict mode); `typescript` (dev dependency) |
+| Node type definitions | `@types/node` (dev dependency) |
 | Runtime | Node.js **24 LTS** recommended, **minimum 22.12** (needed for `zlib.crc32`). `package.json` `engines` MUST say `"node": ">=22.12"`. |
 | Module format | ESM (`"type": "module"`), `moduleResolution: "NodeNext"`; relative imports MUST include the `.js` extension (e.g. `import { x } from "./types.js"`). |
 | Run TS | `tsx` (e.g. `npx tsx src/cli.ts --demo`). No build step required. |
 | Tests | `vitest` |
+| Property-based tests | `fast-check` (dev dependency). Used ONLY under `test/`; MUST NOT be imported from `src/`. It does NOT replace the custom shrinker in `src/shrink.ts`. |
 | CLI parsing | `commander` |
 | Terminal colors | `picocolors` |
+| Lint and format | `@biomejs/biome` (dev dependency), configured in `biome.json`: 2-space indent, double quotes, semicolons, `noExplicitAny` and `noDefaultExport` as errors. |
+| Checks | `package.json` scripts: `lint` (`biome check .`), `typecheck` (`tsc --noEmit`), `test` (`vitest run`), and `check` which runs all three in that order. |
+| Line endings | LF in the repository and in every checkout, on Windows and Linux (`.gitattributes`; `biome.json` `lineEnding: "lf"`). |
+| CI | GitHub Actions workflow `.github/workflows/crashlab-ci.yml` runs `npm run check` on every push and pull request, on Node 24. |
 | CRC32 | `import { crc32 } from "node:zlib"` (built in) |
 | Random | `mulberry32` from `src/prng.ts` (section 10). |
 | Package manager | npm; `package-lock.json` MUST be committed. |
 | Forbidden dependencies | Any library not listed above, unless added through a contract change (section 0.4). |
 | Forbidden inside the simulation | `Math.random()`, `Date.now()`, `new Date()`, `performance.now()`, `node:fs`, `process.env`, network. (Timing is allowed ONLY in `stats.ts` and `cli.ts`.) |
-| Style | 2-space indent, double quotes, semicolons, no `any`, no default exports. |
+| Style | 2-space indent, double quotes, semicolons, no `any`, no default exports (enforced by Biome). |
 | File names | lowercase, kebab-case (`wal-format.ts`). |
 
 ### 5.1 Folder layout (fixed)
 
 ```
-crashlab/
-  package.json  tsconfig.json  vitest.config.ts
+CrashLab/                (repository root)
+  package.json  tsconfig.json  vitest.config.ts  biome.json  .gitattributes
+  .github/workflows/crashlab-ci.yml
   docs/
     contract.md  work-distribution.md  AI_INSTRUCTIONS.md
   src/
@@ -138,11 +147,14 @@ crashlab/
     runner.ts           Half 2
     shrink.ts           Half 2
     stats.ts            Half 2
-    stub-execute.ts     Half 2 (temporary fake execute; deleted at Checkpoint 1)
     cli.ts              Half 2
+    story.ts            Half 2
+  demo/
+    trace-viewer.html   Half 2
   test/
     half1/              Half 1 tests
     half2/              Half 2 tests
+    helpers/            shared test helpers, e.g. fast-check arbitraries (owner: Half 2)
   fixtures/             hand-written traces (Half 1), format in section 11.3
   out/                  generated files (git-ignored)
   README.md             shared
@@ -225,8 +237,8 @@ export interface CrashOutcome {
   kind: "write" | "truncate" | "rename";
   target: string;                  // file name, or "from->to" for rename
   applied: "all" | "none" | "torn";
-  bytesKept?: number;              // writes only
-  bytesTotal?: number;             // writes only
+  bytesKept?: number;              // present on EVERY write outcome, omitted for truncate/rename
+  bytesTotal?: number;             // present on EVERY write outcome, omitted for truncate/rename
 }
 
 interface EventBase {
@@ -314,6 +326,13 @@ export interface FailureFound { seed: number; trace: Trace; output: ExecuteOutpu
 export function findFailure(
   bugs: BugFlags, firstSeed: number, seedCount: number, config?: Partial<GenConfig>
 ): { failure: FailureFound | null; seedsTried: number };
+export interface ExhaustiveFailure { trace: Trace; output: ExecuteOutput; }
+export interface ExhaustiveResult {
+  crashPoints: number; cases: number; failure: ExhaustiveFailure | null;
+}
+export function enumerateCrashes(trace: Trace, bugs: BugFlags): ExhaustiveResult;
+// Requires 1-6 ops. Covers every disk-op boundary, including after the final op,
+// and every all/none choice plus every legal torn prefix for each pending write.
 
 // src/shrink.ts
 export interface ShrinkResult { trace: Trace; executions: number; }
@@ -323,6 +342,8 @@ export function shrink(
 // The returned trace MUST still fail with the SAME signature (key may differ).
 // MUST terminate within maxExecutions calls to execute().
 ```
+
+Deleting ops renumbers disk ops, so a `crashBeforeDiskOp` that was valid before a deletion may point at a different moment afterward. `shrink` SHOULD re-map `crashBeforeDiskOp` after each deletion (for example using `opIndex` and `diskSeq` from the events of the failing run). Correctness does not depend on the re-mapping: a change is kept only if `execute` still fails with the same signature.
 
 ### 8.4 Half 1 module-level behavior
 
@@ -355,12 +376,14 @@ Internal class and method names of `disk.ts`, `kv.ts`, `checker.ts` are owned by
 | `fsyncDir()` | In issue order, apply every pending `rename` to `durable`, and remove them from `pending`. | `fsyncDir` |
 | `crash(decisions)` | Resolve the pending list as below, then clear `pending`. | `crash` |
 
-Every disk call increments `diskSeq` (0-based, shared by all five call types) and emits its event with that `diskSeq`.
+Only the five disk calls `write`, `truncate`, `rename`, `fsync` and `fsyncDir` are **disk ops**. Each increments `diskSeq` (0-based, one counter shared by all five) and emits its event carrying that `diskSeq`. `crash` is NOT a disk op: it is not counted and its event has no `diskSeq`. `ack` and `recover` events also have no `diskSeq`.
 
 **Crash resolution.** Go through `pending` in issue order. For the pending op at index `i`, let `d = decisions[i]`; if `d` is undefined use `{keep:"none"}`. Entries of `decisions` beyond the pending length are ignored.
 
-- `keep: "all"` → apply the op fully (outcome `applied:"all"`).
-- `keep: "none"` → skip it (`applied:"none"`).
+- `keep: "all"` → apply the op fully (outcome `applied:"all"`; for a write, `bytesKept = bytesTotal = L`).
+- `keep: "none"` → skip it (outcome `applied:"none"`; for a write, `bytesKept = 0` and `bytesTotal = L`).
+
+Every write outcome MUST include both `bytesKept` and `bytesTotal`. Truncate and rename outcomes MUST omit both.
 - `keep: "torn"`:
   - For a **write** of length `L`: if `L < 2`, treat as `"none"`. Otherwise let `k = min(max(d.tornBytes ?? 1, 1), L - 1)`. Apply a write of exactly `L` bytes whose **first `k` bytes are the original bytes and whose remaining `L - k` bytes are `0x00`** (the file grows by `L`, the tail was never really written). Outcome `applied:"torn"`, `bytesKept:k`, `bytesTotal:L`.
   - For a **truncate or rename:** treat as `"none"`.
@@ -527,6 +550,31 @@ Events of the buggy run (`bytesHex` is elided here as `...`; real runs contain t
 
 `fixtures/<name>.json` contains `{ "bugs": BugFlags, "trace": Trace, "expect": Result-like }` where `expect` is `{ "passed": true }` or `{ "passed": false, "signature": "...", "key": "..." | null }`. Half 1 owns fixtures; Half 2 MAY read them.
 
+### 11.4 `out/stats.json`
+
+Written by `--stats` to `out/stats.json` (`--out` does not affect it), pretty-printed JSON with 2-space indent, UTF-8:
+
+```json
+{ "statsVersion": 1, "full": false, "seeds": 10000, "maxOps": 200, "bugs": [] }
+```
+
+`bugs` has one entry per bug flag, in the order of section 6, each measured with only that bug on, over seeds starting at 0:
+
+| Field | Meaning | If no failure |
+|---|---|---|
+| `bug` | bug flag name | |
+| `failingSeeds` | number of failing seeds; `null` without `--full` | `0` with `--full` |
+| `failureRate` | `failingSeeds / seeds`, 0 to 1; `null` without `--full` | `0` with `--full` |
+| `firstFailingSeed` | first failing seed | `null` |
+| `seedsToFirstFailure` | seeds run up to and including that one | `null` |
+| `signature` | signature of that first failure | `null` |
+| `originalOps`, `minimalOps` | op count of that failure before and after `shrink` | `null` |
+| `shrinkRatio` | `originalOps / minimalOps` | `null` |
+| `shrinkExecutions` | `execute` calls made by `shrink` | `null` |
+| `wallTimeMs` | whole milliseconds for this bug's seed runs and shrink | measured |
+
+`src/stats.ts` exports `collectStats(seedCount: number, config?: Partial<GenConfig>, full?: boolean)`, which returns this object.
+
 ---
 
 ## 12. CLI contract (`src/cli.ts`, Half 2)
@@ -542,17 +590,32 @@ Run as `npx tsx src/cli.ts [options]` (and as `crashlab` via `package.json` `bin
 | `--seeds <n>` | How many seeds to try, starting at 0. | 10000 |
 | `--ops <n>` | `maxOps` for the generator. | 200 |
 | `--out <path>` | Where to write the `TraceFile`. | `out/trace.json` |
-| `--stats` | For each of the 5 bugs, run `--seeds` seeds and print the stats table (seeds-to-first-failure, shrink ratio, shrink executions, wall time). Also writes `out/stats.json`. | off |
+| `--stats` | For each of the 5 bugs, run seeds until the first failure (at most `--seeds`), print the stats table and write `out/stats.json` (section 11.4). | off |
+| `--full` | Only with `--stats`: run all `--seeds` seeds per bug, so the failure rate is measured. | off |
+| `--exhaustive` | Enumerate every crash point and legal pending-operation outcome for a generated trace of 1-6 ops. Requires `--fixed`, `--seed`, and `--ops` from 1 to 6. | off |
+
+`--exhaustive` cannot be combined with `--demo`, `--bug`, `--stats`, or `--full`. It does not write a TraceFile. It prints `EXHAUSTIVE: <PASS|FAIL> cases=<n> crashPoints=<n>` and then the standard `RESULT:` line. On failure, the result signature is from the first failing combination. `crashPoints` includes the boundary after the final disk operation. Every pending operation is tested with `all`, `none`, and `torn`; writes enumerate every legal torn prefix length from 1 through `L - 1`, while a write shorter than 2 bytes and a torn truncate or rename follow the contract's none behavior.
 
 **Demo flow:** find the first failing seed (or use `--seed`), print it, shrink, print "N ops -> M ops", print the failure signature, write the `TraceFile`, print the command to rerun with `--fixed`. With `--demo --fixed --seed <n>`: run that seed with all flags false and print PASS.
 
-**Last line of every run** (machine-readable, exactly this shape):
+**Last line of every run** (machine-readable, exactly this shape; runs that exit 2 print no `RESULT:` line):
 
 ```
 RESULT: <PASS|FAIL> seed=<n|-> signature=<SIGNATURE|none> originalOps=<n|-> minimalOps=<n|-> executions=<n|->
 ```
 
 **Exit codes:** `--demo`: 0 if the expected outcome occurred (a failure was found and shrunk with a bug on, or PASS with `--fixed`), else 1. Other runs: 0 if no failure found, 1 if a failure was found. 2 for usage errors.
+
+**Further rules:**
+
+- A run without `--demo` that finds a failure also shrinks it and writes the `TraceFile`. A run that passes writes nothing.
+- `--demo --fixed` without `--seed` searches `--seeds` seeds with all flags false; if none fails it prints PASS and exits 0.
+- `--stats` ends with `RESULT: PASS seed=- signature=none originalOps=- minimalOps=- executions=-` and exits 0. Here `PASS` only means the stats run finished.
+- `executions` is the number of `execute` calls made by `shrink`, or `-` if it did not run.
+- On a PASS with `--seed`, `seed` and `originalOps` show that seed and its op count. On a PASS after a search, both are `-`.
+- Usage errors (exit 2): `--fixed` with `--bug`; `--stats` with `--demo`, `--fixed`, `--bug` or `--seed`; `--full` without `--stats`; an unknown bug name; `--seeds` or `--ops` below 1; a negative or non-integer number.
+- `--exhaustive` requires `--fixed`, `--seed`, and `--ops` in the range 1 to 6; it cannot be combined with `--demo`, `--bug`, `--stats`, or `--full`.
+- With both `--seed` and `--seeds`, `--seed` wins and `--seeds` is ignored.
 
 Other output text (banners, colors) is free-form and NOT part of the contract.
 
@@ -571,9 +634,18 @@ Other output text (banners, colors) is free-form and NOT part of the contract.
 **Half 2 MUST have tests proving:**
 
 1. `generateTrace(seed)` is deterministic and always satisfies section 7.
-2. `shrink` against `stub-execute` and against the real `execute`: the result still fails with the same signature, has `<=` the original ops, and terminates within `maxExecutions`.
+2. `shrink` against the real `execute`: the result still fails with the same signature, has `<=` the original ops, and terminates within `maxExecutions`.
 3. `findFailure` with all flags false finds nothing over 2000 seeds (after Checkpoint 1).
 4. CLI `--demo` exits 0 and prints a valid final `RESULT:` line.
+
+**Property-based tests with `fast-check` (recommended).** Properties to cover, in addition to the example-based tests above:
+
+1. For any valid Trace and any BugFlags, `execute` is deterministic and does not mutate its input (Half 1).
+2. For any valid Trace, `execute` with all flags false returns `{ passed: true }` (Half 1; the correct database must never fail).
+3. `generateTrace(seed)` always satisfies section 7 (Half 2).
+4. For any failing Trace, `shrink` returns a Trace that still fails with the same signature and has at most as many ops (Half 2).
+
+Rules: the Trace arbitrary (in `test/helpers/`) MUST only produce Traces that satisfy section 7 (keys and values are printable ASCII, 1 to 64 chars). Every `fc.assert` MUST pass a fixed `seed` and a `numRuns` of at most 200 so CI is reproducible and fast. fast-check's own shrinking only reduces test counterexamples; it is unrelated to CrashLab's shrinker.
 
 **Definition of done (whole project):** `npm test` passes; `crashlab --demo` finds a failure for `ackBeforeFsync`, shrinks it, writes `out/trace.json`, and `crashlab --demo --fixed --seed <that seed>` passes; bugs 1 to 3 are each found by some seed; README exists with the stats table and a limitations section.
 
@@ -583,7 +655,7 @@ Other output text (banners, colors) is free-form and NOT part of the contract.
 
 See `docs/work-distribution.md` for timing. Each checkpoint requires **both** teammates present or explicitly informed:
 
-- **Checkpoint 1:** the real `execute` is merged, `stub-execute.ts` is deleted, and `findFailure` finds an `ackBeforeFsync` failure.
+- **Checkpoint 1:** the real `execute` is merged and `findFailure` finds an `ackBeforeFsync` failure.
 - **Checkpoint 2:** `crashlab --demo` works end to end with bugs 1 to 3.
 - **Freeze:** after the freeze time in the work-distribution doc, no contract or interface changes.
 
@@ -591,7 +663,7 @@ See `docs/work-distribution.md` for timing. Each checkpoint requires **both** te
 
 ## 15. Known limitations (will go in the README)
 
-Simple disk model only (append-only files, three file names, no directories, no bit rot, no metadata semantics beyond `rename`); single-threaded; one crash per run; no crash during recovery; finds bugs but does not prove their absence; coverage limited to the crash points and tears modeled.
+Simple disk model only (append-only files, three file names, no directories, no bit rot, no metadata semantics beyond `rename`); single-threaded; one crash per run; no crash during recovery; finds bugs but does not prove their absence; coverage limited to the crash points and tears modeled; the disk tracks data by file name, not by file identity (no open handles, no inode reuse after a rename over an existing file).
 
 ---
 
@@ -609,15 +681,30 @@ Simple disk model only (append-only files, three file names, no directories, no 
 | D-006 | 2026-12-16 | both | Closed set of 5 failure signatures. | Half 1, Half 2 |
 | D-007 | 2026-12-16 | both | One shared GitHub repo; docs under `docs/`; Markdown with `ts` blocks. | all |
 | D-008 | 2026-12-16 | both | Contract is versioned; changers MUST tell the other person directly. | all |
-| D-009 | 2026-12-16 | draft | Torn write keeps the first `k` bytes and zero-fills the rest (length preserved). | Half 1 |
-| D-010 | 2026-12-16 | draft | Crash point means "before disk op N"; one crash per run; none during recovery. | Half 1, Half 2 |
+| D-009 | 2026-12-16 | Hrithik (teammate to confirm) | Torn write keeps the first `k` bytes and zero-fills the rest (length preserved). | Half 1 |
+| D-010 | 2026-12-16 | Hrithik (teammate to confirm) | Crash point means "before disk op N"; one crash per run; none during recovery. | Half 1, Half 2 |
 | D-011 | 2026-12-16 | both | UI is out of scope for now; it will read `out/trace.json` later. | all |
 | D-012 | 2026-12-16 | both | Hackathon length is 72 hours. | work distribution |
+| D-013 | 2026-12-16 | Hrithik (teammate to confirm) | Add Biome (dev dependency), `biome.json`, `npm run check`, and a GitHub Actions CI workflow (section 5). | all |
+| D-014 | 2026-12-16 | Hrithik (teammate to confirm) | Ownership: Hrithik owns Half 2 (Test Machinery); the teammate owns Half 1 (System Under Test). | work distribution |
+| D-015 | 2026-12-16 | Hrithik | Repository is https://github.com/Hrithik-Vish/CrashLab, private for now, public later. | all |
+| D-016 | 2026-12-16 | Hrithik (teammate to confirm) | Clarifications proposed by the teammate: `crash` has no `diskSeq` (9.2); every write outcome carries `bytesKept` and `bytesTotal` (7, 9.2); shrinker re-maps the crash point (8.3); file-identity limitation (15). | Half 1, Half 2 |
+| D-017 | 2026-12-16 | Hrithik (teammate to confirm) | Add `fast-check` as a dev dependency for property-based tests under `test/` only (sections 5, 13); the custom shrinker stays. | Half 1, Half 2 |
+| D-018 | 2026-12-17 | both | Teammate confirmed D-009, D-010, D-013, D-014, D-016 and D-017. Contract approved as 1.0.0. | all |
+| D-019 | 2026-12-17 | both | Add `typescript` and `@types/node` as dev dependencies (section 5); extends D-002. | all |
+| D-020 | 2026-12-17 | both | CI workflow file is `.github/workflows/crashlab-ci.yml` (sections 4, 5); supersedes the file name in D-013. | all |
+| D-021 | 2026-12-17 | both | LF line endings on all machines; add `.gitattributes` (sections 4, 5). | all |
+| D-022 | 2026-12-17 | Hrithik | CLI rules added to section 12. `shrink` choices: it throws if the input does not fail with the given signature; `executions` counts every `execute` call including the first; its steps repeat until nothing changes or the budget is used; the shrunk trace has `seed: null`; the crash point moves back by the disk ops the removed ops ran before it. | Half 2, UI |
+| D-023 | 2026-12-18 | Hrithik | Add the `--full` flag; `--stats` stops at the first failure by default; `out/stats.json` format and `collectStats` (sections 11.4, 12); runs that exit 2 print no `RESULT:` line. | Half 2 |
+| D-024 | 2026-12-18 | Hrithik | Remove references to the temporary Half 2 stub after integration with the real `execute` implementation; update the contract version to 1.2.1. | Half 2, work distribution |
+| D-025 | 2026-12-18 | User | Add exhaustive crash enumeration for traces of 1-4 ops: test every disk-op boundary and every legal pending-operation choice; expose it through `enumerateCrashes` and `--exhaustive --fixed --seed --ops`. | Half 2 |
+| D-026 | 2026-12-18 | User | Correct D-025's version increment to MINOR (1.3.0); extend exhaustive generated traces to a maximum of 6 ops for more checkpoint coverage; register `src/story.ts` and `demo/trace-viewer.html` in the layout. Co-owner acknowledgement is pending. | Half 2 |
+| D-027 | 2026-12-18 | User | Amend D-011 narrowly: the zero-dependency static viewer for the existing TraceFile is in scope; richer UI work remains out of scope. | Half 2 |
 
 ### Open questions (do NOT guess; resolve and log)
 
 | ID | Question | Status |
 |---|---|---|
-| O-001 | Which teammate owns Half 1 and which owns Half 2? | open |
-| O-002 | Repo name and GitHub owner. | open |
-| O-003 | Are D-009 and D-010 (drafted by the assistant) approved by both teammates? | open |
+| O-001 | Which teammate owns Half 1 and which owns Half 2? | resolved by D-014, confirmed in D-018 |
+| O-002 | Repo name and GitHub owner. | resolved by D-015 |
+| O-003 | Are D-009 and D-010 (drafted by the assistant) approved by both teammates? | resolved, approved by both (D-018) |
