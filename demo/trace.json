@@ -1,0 +1,977 @@
+{
+  "fileVersion": 1,
+  "bugs": {
+    "ackBeforeFsync": true,
+    "noCrcCheck": false,
+    "truncateBeforeSnapshotDurable": false,
+    "noDirFsyncAfterRename": false,
+    "snapshotInPlace": false
+  },
+  "seed": 2,
+  "original": {
+    "traceVersion": 1,
+    "seed": 2,
+    "ops": [
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v1"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v2"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v3"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v4"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v5"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v6"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v7"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v8"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v9"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v10"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v11"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v12"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v13"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v14"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v15"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v16"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v17"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v18"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v19"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v20"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v21"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v22"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v23"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v24"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v25"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v26"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v27"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v28"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v29"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v30"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v31"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v32"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v33"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v34"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v35"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v36"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v37"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v38"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v39"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v40"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v41"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v42"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v43"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v44"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v45"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v46"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v47"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v48"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v49"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v50"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v51"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v52"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v53"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v54"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v55"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v56"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v57"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v58"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v59"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v60"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v61"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v62"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v63"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v64"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v65"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v66"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v67"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v68"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v69"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v70"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v71"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v72"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v73"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v74"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v75"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v76"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v77"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v78"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v79"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v80"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v81"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v82"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v83"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v84"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v85"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v86"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v87"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v88"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v89"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v90"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v91"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v92"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v93"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v94"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v95"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v96"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v97"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v98"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v99"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v100"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v101"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v102"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v103"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v104"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v105"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v106"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v107"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v108"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v109"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v110"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v111"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v112"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v113"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v114"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v115"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v116"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v117"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v118"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v119"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v120"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v121"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v122"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v123"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v124"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v125"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v126"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v127"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v128"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v129"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v130"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v131"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v132"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v133"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v134"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v135"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v136"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v137"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v138"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v139"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v140"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v141"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v142"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v143"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v144"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v145"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v146"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v147"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v148"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v149"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v150"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v151"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v152"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v153"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v154"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v155"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v156"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v157"
+      }
+    ],
+    "crashBeforeDiskOp": 291,
+    "crashDecisions": [
+      {
+        "keep": "torn",
+        "tornBytes": 4
+      },
+      {
+        "keep": "torn",
+        "tornBytes": 3
+      },
+      {
+        "keep": "none"
+      },
+      {
+        "keep": "torn",
+        "tornBytes": 14
+      },
+      {
+        "keep": "none"
+      },
+      {
+        "keep": "torn",
+        "tornBytes": 18
+      },
+      {
+        "keep": "none"
+      },
+      {
+        "keep": "none"
+      }
+    ]
+  },
+  "minimal": {
+    "traceVersion": 1,
+    "seed": null,
+    "ops": [
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v111"
+      }
+    ],
+    "crashBeforeDiskOp": 3,
+    "crashDecisions": []
+  },
+  "events": [
+    {
+      "i": 0,
+      "opIndex": 0,
+      "type": "write",
+      "diskSeq": 0,
+      "file": "wal",
+      "bytesHex": "050000004662409e02006b3076"
+    },
+    {
+      "i": 1,
+      "opIndex": 0,
+      "type": "ack",
+      "key": "k0",
+      "value": "v"
+    },
+    {
+      "i": 2,
+      "opIndex": 0,
+      "type": "fsync",
+      "diskSeq": 1,
+      "file": "wal"
+    },
+    {
+      "i": 3,
+      "opIndex": 1,
+      "type": "write",
+      "diskSeq": 2,
+      "file": "wal",
+      "bytesHex": "0800000064e86b1802006b3076313131"
+    },
+    {
+      "i": 4,
+      "opIndex": 1,
+      "type": "ack",
+      "key": "k0",
+      "value": "v111"
+    },
+    {
+      "i": 5,
+      "opIndex": null,
+      "type": "crash",
+      "outcomes": [
+        {
+          "pendingIndex": 0,
+          "kind": "write",
+          "target": "wal",
+          "applied": "none",
+          "bytesKept": 0,
+          "bytesTotal": 16
+        }
+      ]
+    },
+    {
+      "i": 6,
+      "opIndex": null,
+      "type": "recover",
+      "ok": true,
+      "state": {
+        "k0": "v"
+      }
+    }
+  ],
+  "result": {
+    "passed": false,
+    "signature": "STALE_VALUE",
+    "key": "k0",
+    "message": "Recovered stale value \"v\" for key \"k0\" (expected \"v111\")"
+  },
+  "stats": {
+    "seedsTried": 3,
+    "shrinkExecutions": 40,
+    "originalOps": 174,
+    "minimalOps": 2
+  }
+}

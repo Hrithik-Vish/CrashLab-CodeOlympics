@@ -1,109 +1,91 @@
 # CrashLab
 
-CrashLab is a deterministic Write-Ahead Log (WAL) crash-testing tool for a key-value store in TypeScript on Node.js. It simulates a fake disk with pending/durable state and torn writes, runs seeded random workloads with switchable bug flags, verifies recovery against a closed set of failure signatures, shrinks failing traces with delta debugging, and exports a JSON trace (`out/trace.json` / `demo/trace.json`) for replay.
+CrashLab is a deterministic crash-consistency test harness for a small WAL-backed key-value store. It generates seeded workloads, injects a crash at a disk-operation boundary, recovers the store, checks invariants, and shrinks failures to a smaller reproducible trace. Five bug flags make common durability and recovery errors discoverable.
 
-## Core Invariant
+## Requirements
 
-If the database acknowledges (`ack`) a `put`, then after a crash and recovery the key must hold that value (or the value of a later `put` that was in flight at the crash), with no phantom keys or unrecorded values.
+- Node.js 22.12 or later
+- npm
 
-## Requirements & Tech Stack
+## Run
 
-* **Node.js:** `>= 22.12` (Node 24 LTS recommended; required for `node:zlib` `crc32`)
-
-
-* **Language:** TypeScript (ESM, strict mode, `NodeNext` resolution)
-
-
-* **Dependencies:** `tsx`, `vitest`, `commander`, `picocolors`
-
-
-
-## Quick Start
-
-```bash
-npm install
-npx tsc --noEmit
+```sh
+npm ci
 npm test
-
+npm run check
 ```
 
-## CLI Usage
+Run the demo (the default bug is `ackBeforeFsync`), search for a particular bug, or check a saved seed with all bugs disabled:
 
-Run via `tsx` or the `crashlab` binary configured in `package.json`:
-
-```bash
-# 60-second demo flow (finds, shrinks, saves out/trace.json)
+```sh
 npx tsx src/cli.ts --demo
-
-# Re-run the captured seed with all bugs disabled
-npx tsx src/cli.ts --demo --fixed --seed <seed>
-
-# Search a specific bug across seeds
-npx tsx src/cli.ts --bug ackBeforeFsync --seeds 10000 --ops 200 --out out/trace.json
-
-# Run stats table across bugs and write out/stats.json
-npx tsx src/cli.ts --stats --seeds 10000
-
+npx tsx src/cli.ts --bug noCrcCheck --seeds 10000
+npx tsx src/cli.ts --demo --fixed --seed 2
+npx tsx src/cli.ts --exhaustive --fixed --seed 1 --ops 6
 ```
 
-Every run ends with a machine-readable summary line:
+The demo writes a `TraceFile` to `out/trace.json`. Open the web app (below) and use **Load trace.json** on the Replay screen to step through it. The file stays in your browser.
 
-```text
-RESULT: <PASS|FAIL> seed=<n|-> signature=<SIGNATURE|none> originalOps=<n|-> minimalOps=<n|-> executions=<n|->
+`--exhaustive --fixed --seed <n> --ops <1-6>` checks every crash boundary and every legal pending-operation outcome for the generated small trace, including checkpoint paths. A pass establishes correctness only for that finite workload under this simulator. The CLI also supports `--bug`, `--seed`, `--seeds`, `--ops`, `--out`, `--stats`, `--full`, and `--fixed`.
 
+## Web app
+
+`web/` is a Vite + React app and `server/` is a small Node server that runs the same search, shrink and replay code as the CLI. Screens: Run (search for a failure), Replay (step through a crash byte by byte), Shrink, Stats and Compare (same trace with and without the bug).
+
+```sh
+npm ci
+npm ci --prefix web
+npx tsx server/precompute.ts      # writes server/generated/stats.json (10,000 seeds, about 30 seconds)
+npm run dev --prefix web          # http://localhost:5173, proxies /api to port 3000
+npx tsx server/index.ts           # in a second terminal, serves the API on port 3000
 ```
 
-## Bug Flags & Failure Signatures
+Production is one process: build the app, then start the server, which also serves `web/dist`.
 
-* **Bug flags:** `ackBeforeFsync`, `noCrcCheck`, `truncateBeforeSnapshotDurable`, `noDirFsyncAfterRename` (stretch), `snapshotInPlace` (stretch)
+```sh
+npm run build --prefix web
+PORT=3000 npx tsx server/index.ts
+```
 
+Searches run in a worker thread, one at a time (a second request gets 429), with limits of 10,000 seeds and 200 ops. `GET /healthz` returns `ok` and is cheap enough for an uptime ping.
 
-* **Failure signatures:** `ACKED_KEY_LOST`, `STALE_VALUE`, `CORRUPT_VALUE`, `PHANTOM_KEY`, `RECOVERY_CRASHED`
+### Deploying on Render
 
+One Web Service, with these settings:
 
+| Setting | Value |
+| --- | --- |
+| Environment variable | `NODE_VERSION=24` |
+| Build command | `npm ci --include=dev && npm ci --prefix web && npm run build --prefix web && npx tsx server/precompute.ts` |
+| Start command | `npx tsx server/index.ts` |
+| Health check path | `/healthz` |
 
-## Stats Table
+The free tier sleeps after idle time. To keep it awake, have an external pinger (for example cron-job.org) request `/healthz` every 5 minutes.
 
-Populate this table from `npx tsx src/cli.ts --stats` / `out/stats.json` before final submission:
+## Results
 
-| Bug Flag | Seeds to First Failure | Original -> Minimal Ops | Shrink Executions | Wall Time |
-| --- | --- | --- | --- | --- |
-| `ackBeforeFsync` | TBD | TBD | TBD | TBD |
-| `noCrcCheck` | TBD | TBD | TBD | TBD |
-| `truncateBeforeSnapshotDurable` | TBD | TBD | TBD | TBD |
-| `noDirFsyncAfterRename` | TBD | TBD | TBD | TBD |
-| `snapshotInPlace` | TBD | TBD | TBD | TBD |
+Measured with `npx tsx src/cli.ts --stats --full --seeds 10000` using the default 200-op generator limit. These rates are specific to the seeded generator and the first 10,000 seeds.
 
-## Project Layout
+| Bug flag | Failure rate | First failing seed | Signature | Original ops | Minimized ops |
+|---|---:|---:|---|---:|---:|
+| `ackBeforeFsync` | 26.53% | 2 | `STALE_VALUE` | 174 | 2 |
+| `noCrcCheck` | 23.94% | 2 | `PHANTOM_KEY` | 174 | 1 |
+| `truncateBeforeSnapshotDurable` | 22.40% | 1 | `STALE_VALUE` | 163 | 4 |
+| `noDirFsyncAfterRename` | 13.48% | 2 | `ACKED_KEY_LOST` | 174 | 2 |
+| `snapshotInPlace` | 4.05% | 2 | `RECOVERY_CRASHED` | 174 | 2 |
 
-* `docs/` — `contract.md` (source of truth), `work-distribution.md`, `AI_INSTRUCTIONS.md`
+The mutation-style test also confirms each bug is detected within 10,000 seeds. With every bug flag disabled, the suite finds no failure across the first 2,000 generated seeds.
 
+## Known limitations
 
-* `src/types.ts` — Shared contract types (do not diverge from `docs/contract.md` section 7)
+- The fake disk is a simple append-only model with three file names. It has no directories, bit rot, or metadata semantics beyond `rename`.
+- The model is single-threaded, allows one crash per run, and does not inject crashes during recovery.
+- Crash points and torn writes are limited to those represented by the model.
+- Files are tracked by name, not file identity; there are no open handles or inode-reuse semantics after replacing a file by rename.
+- Finding no failure in a search does not prove that the database is correct.
 
+## Contributors
 
-* `src/disk.ts`, `wal-format.ts`, `kv.ts`, `checker.ts`, `execute.ts` — Half 1 (System Under Test)
+- **Hrithik** — Half 2, test machinery.
+- **Cold Lich** — Half 1, system under test.
 
-
-* `src/prng.ts`, `generator.ts`, `runner.ts`, `shrink.ts`, `stats.ts`, `cli.ts` — Half 2 (Test Machinery; `stub-execute.ts` removed at Checkpoint 1)
-
-
-* `test/half1/`, `test/half2/` — Vitest suites
-
-
-* `fixtures/` — Hand-written regression traces
-
-
-* `demo/trace.json` — Committed fallback trace copy (`out/trace.json` is git-ignored)
-
-
-
-## Known Limitations
-
-* Models a simplified in-memory fake disk with three file names (`wal`, `snapshot`, `snapshot.tmp`), no real file I/O, no directories/permissions, and no bit rot.
-
-
-* Single-threaded execution with exactly one crash per run and no crashes during recovery.
-
-
-* Finds counterexamples under the modeled crash/tear space; passing does not prove absence of bugs.
