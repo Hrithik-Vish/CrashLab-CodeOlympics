@@ -11,6 +11,7 @@ CrashLab is a deterministic crash-consistency test harness for a small WAL-backe
 
 ```sh
 npm ci
+npm ci --prefix web
 npm test
 npm run check
 ```
@@ -33,6 +34,7 @@ The demo writes a `TraceFile` to `out/trace.json`. Open the web app (below) and 
 `web/` is a Vite + React app and `server/` is a small Node server that runs the same search, shrink and replay code as the CLI. Screens: Run (search for a failure), Replay (step through a crash byte by byte), Shrink, Stats and Compare (same trace with and without the bug).
 
 Replay reads a selected `trace.json` locally; that file is not uploaded just by loading or replaying it. Shrink and Compare send the current trace to the CrashLab server when those actions are run.
+Shrink and Compare operate on the trace currently open in Replay.
 
 ```sh
 npm ci
@@ -58,7 +60,7 @@ One Web Service, with these settings:
 | Setting | Value |
 | --- | --- |
 | Environment variable | `NODE_VERSION=24` |
-| Build command | `npm ci --include=dev && npm ci --prefix web && npm run build --prefix web && npx tsx server/precompute.ts` |
+| Build command | `npm ci --include=dev && npm ci --include=dev --prefix web && npm run build --prefix web && npx tsx server/precompute.ts` |
 | Start command | `npx tsx server/index.ts` |
 | Health check path | `/healthz` |
 
@@ -83,6 +85,7 @@ The mutation-style test also confirms each bug is detected within 10,000 seeds. 
 - The fake disk is a simple append-only model with three file names. It has no directories, bit rot, or metadata semantics beyond `rename`.
 - The model is single-threaded, allows one crash per run, and does not inject crashes during recovery.
 - Crash points and torn writes are limited to those represented by the model.
+- Compare's two runs crash before the same disk operation number, which may be a different logical step when a bug changes operation order.
 - Files are tracked by name, not file identity; there are no open handles or inode-reuse semantics after replacing a file by rename.
 - Finding no failure in a search does not prove that the database is correct.
 

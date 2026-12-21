@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import demoTraceFile from "../../demo/trace.json";
 import { failureStory } from "../../src/story.js";
 import type {
   BugFlags,
@@ -523,15 +524,26 @@ export default function Replay({
     setLoadError(null);
     try {
       const parsed: unknown = JSON.parse(await file.text());
-      if (!isTraceFile(parsed)) {
-        throw new Error("This file is not a valid CrashLab TraceFile.");
-      }
-      onTraceFileChange(parsed, file.name);
+      loadTraceFile(parsed, file.name);
     } catch (error) {
       setLoadError(
         error instanceof Error ? error.message : "Could not read this file.",
       );
     }
+  }
+
+  function loadTraceFile(parsed: unknown, name: string) {
+    if (!isTraceFile(parsed)) {
+      setLoadError("This file is not a valid CrashLab TraceFile.");
+      return;
+    }
+    setLoadError(null);
+    onTraceFileChange(parsed, name);
+  }
+
+  function loadDemo() {
+    onTraceFileChange(null, null);
+    loadTraceFile(demoTraceFile, "Demo trace · seed 2");
   }
 
   const replayTrace = traceFile === null ? null : getStoryTrace(traceFile);
@@ -599,6 +611,13 @@ export default function Replay({
               type="file"
             />
           </label>
+          <button
+            className="button button-quiet demo-button"
+            onClick={loadDemo}
+            type="button"
+          >
+            Try the demo
+          </button>
           <div className="privacy-note">
             <span>●</span> File loading and replay stay local
           </div>
@@ -654,6 +673,19 @@ export default function Replay({
               </div>
             </section>
           )}
+
+          {traceFile.minimal !== null &&
+            traceFile.stats.minimalOps !== null && (
+              <output className="shrink-summary">
+                <span className="shrink-summary-icon" aria-hidden="true">
+                  ↘
+                </span>
+                <span>
+                  {traceFile.stats.originalOps} operations reduced to{" "}
+                  {traceFile.stats.minimalOps}
+                </span>
+              </output>
+            )}
 
           <div className="replay-heading">
             <div>

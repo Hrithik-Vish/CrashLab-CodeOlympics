@@ -63,6 +63,42 @@ function resultLabel(result: Result): string {
   return result.passed ? "PASS" : result.signature;
 }
 
+function firstDifferentEvent(
+  left: readonly Event[],
+  right: readonly Event[],
+): number {
+  const sharedLength = Math.min(left.length, right.length);
+  for (let index = 0; index < sharedLength; index += 1) {
+    if (JSON.stringify(left[index]) !== JSON.stringify(right[index])) {
+      return index;
+    }
+  }
+  return left.length === right.length ? -1 : sharedLength;
+}
+
+function eventDescription(event: Event): string {
+  switch (event.type) {
+    case "write":
+      return `write ${event.file} · ${event.bytesHex.length / 2} bytes`;
+    case "fsync":
+      return `fsync ${event.file}`;
+    case "rename":
+      return `rename ${event.from} → ${event.to}`;
+    case "fsyncDir":
+      return "fsync directory";
+    case "truncate":
+      return `truncate ${event.file}`;
+    case "ack":
+      return `ack ${event.key}=${event.value}`;
+    case "crash":
+      return `crash · ${event.outcomes.length} pending`;
+    case "recover":
+      return event.ok
+        ? "recovery succeeded"
+        : `recovery failed · ${event.error ?? "unknown error"}`;
+  }
+}
+
 export default function Compare({ traceFile }: CompareProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -183,28 +219,115 @@ export default function Compare({ traceFile }: CompareProps) {
             workload step in each run.
           </p>
           {comparison !== null && (
-            <div className="compare-results">
-              <CompareCard
-                label="Selected bug flags"
-                bugs={traceFile.bugs}
-                side={comparison.selected}
+            <>
+              <div className="compare-results">
+                <CompareCard
+                  label="Selected bug flags"
+                  bugs={traceFile.bugs}
+                  side={comparison.selected}
+                />
+                <CompareCard
+                  label="All bugs disabled"
+                  bugs={{
+                    ackBeforeFsync: false,
+                    noCrcCheck: false,
+                    truncateBeforeSnapshotDurable: false,
+                    noDirFsyncAfterRename: false,
+                    snapshotInPlace: false,
+                  }}
+                  side={comparison.fixed}
+                />
+              </div>
+              <CompareEventLists
+                firstDifference={firstDifferentEvent(
+                  comparison.selected.events,
+                  comparison.fixed.events,
+                )}
+                selectedEvents={comparison.selected.events}
+                fixedEvents={comparison.fixed.events}
               />
-              <CompareCard
-                label="All bugs disabled"
-                bugs={{
-                  ackBeforeFsync: false,
-                  noCrcCheck: false,
-                  truncateBeforeSnapshotDurable: false,
-                  noDirFsyncAfterRename: false,
-                  snapshotInPlace: false,
-                }}
-                side={comparison.fixed}
-              />
-            </div>
+            </>
           )}
         </section>
       )}
     </>
+  );
+}
+
+function CompareEventLists({
+  firstDifference,
+  selectedEvents,
+  fixedEvents,
+}: {
+  firstDifference: number;
+  selectedEvents: readonly Event[];
+  fixedEvents: readonly Event[];
+}) {
+  const differenceDescription =
+    firstDifference < 0
+      ? "No event differences"
+      : selectedEvents[firstDifference] === undefined
+        ? `First difference after event ${firstDifference}`
+        : `First difference at event ${firstDifference + 1}`;
+
+  function renderEvents(events: readonly Event[], side: string) {
+    const rowCount =
+      firstDifference < 0
+        ? events.length
+        : Math.max(events.length, firstDifference + 1);
+    return (
+      <ol className="compare-event-list" aria-label={`${side} events`}>
+        {Array.from({ length: rowCount }, (_, index) => {
+          const event = events[index];
+          const rowKey =
+            event === undefined ? `${side}-missing` : `${side}-${event.i}`;
+          return (
+            <li
+              className={
+                index === firstDifference
+                  ? "compare-event-row first-difference"
+                  : "compare-event-row"
+              }
+              key={rowKey}
+            >
+              <span>{String(index).padStart(3, "0")}</span>
+              <code>
+                {event === undefined
+                  ? "No event at this position"
+                  : eventDescription(event)}
+              </code>
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
+
+  return (
+    <section
+      className="compare-event-section"
+      aria-label="Event-by-event comparison"
+    >
+      <div className="compare-event-heading">
+        <div>
+          <p className="eyebrow">EVENT-BY-EVENT</p>
+          <h2>{differenceDescription}</h2>
+        </div>
+        {firstDifference >= 0 && (
+          <span className="difference-badge">FIRST DIVERGENCE</span>
+        )}
+      </div>
+      <div className="compare-event-columns">
+        <div className="compare-event-column">
+          <h3>Selected bug flags</h3>
+          {renderEvents(selectedEvents, "selected")}
+        </div>
+        <div className="compare-event-column">
+          <h3>All bugs disabled</h3>
+          {renderEvents(fixedEvents, "fixed")}
+        </div>
+      </div>
+    </section>
   );
 }
 

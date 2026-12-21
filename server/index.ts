@@ -26,7 +26,7 @@ const STATS_FILE = fileURLToPath(
   new URL("./generated/stats.json", import.meta.url),
 );
 
-class ApiError extends Error {
+export class ApiError extends Error {
   constructor(
     message: string,
     readonly status = 400,
@@ -39,7 +39,7 @@ type WorkerResponse =
   | { ok: true; value: unknown }
   | { ok: false; status: number; error: string };
 
-type WorkerRequest =
+export type WorkerRequest =
   | {
       kind: "search";
       bugs: BugFlags;
@@ -48,8 +48,6 @@ type WorkerRequest =
       maxOps: number;
     }
   | { kind: "shrink"; trace: Trace; bugs: BugFlags };
-
-let workerBusy = false;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -227,19 +225,11 @@ function sendJson(
 }
 
 function runWorker(request: WorkerRequest): Promise<unknown> {
-  if (workerBusy) {
-    return Promise.reject(
-      new ApiError("A search or shrink is already running", 429),
-    );
-  }
-  workerBusy = true;
-
   return new Promise((resolvePromise, rejectPromise) => {
     let settled = false;
     const finish = (callback: () => void): void => {
       if (settled) return;
       settled = true;
-      workerBusy = false;
       callback();
     };
 
@@ -299,6 +289,7 @@ async function handleApi(
   request: IncomingMessage,
   response: ServerResponse,
   pathname: string,
+  runTask: (request: WorkerRequest) => Promise<unknown>,
 ): Promise<void> {
   if (request.method === "GET" && pathname === "/api/stats") {
     try {
@@ -332,7 +323,7 @@ async function handleApi(
     sendJson(
       response,
       200,
-      await runWorker({
+      await runTask({
         kind: "search",
         bugs,
         firstSeed,
@@ -360,7 +351,7 @@ async function handleApi(
   if (pathname === "/api/shrink") {
     const trace = parseTrace(body.trace);
     const bugs = parseBugs(body.bugs);
-    sendJson(response, 200, await runWorker({ kind: "shrink", trace, bugs }));
+    sendJson(response, 200, await runTask({ kind: "shrink", trace, bugs }));
     return;
   }
 
@@ -401,11 +392,10 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-async function serveStatic(
-  request: IncomingMessage,
-  response: ServerResponse,
+export function resolveStaticFilePath(
+  distDirectory: string,
   pathname: string,
-): Promise<void> {
+): string {
   let decodedPath: string;
   try {
     decodedPath = decodeURIComponent(pathname);
@@ -413,8 +403,8 @@ async function serveStatic(
     throw new ApiError("Invalid URL path", 400);
   }
   const requestedPath = decodedPath === "/" ? "/index.html" : decodedPath;
-  const filePath = resolve(DIST_DIRECTORY, `.${requestedPath}`);
-  const relPath = relative(DIST_DIRECTORY, filePath);
+  const filePath = resolve(distDirectory, `.${requestedPath}`);
+  const relPath = relative(distDirectory, filePath);
   if (
     relPath.startsWith(`..${sep}`) ||
     relPath === ".." ||
@@ -422,6 +412,16 @@ async function serveStatic(
   ) {
     throw new ApiError("Not found", 404);
   }
+  return filePath;
+}
+
+async function serveStatic(
+  request: IncomingMessage,
+  response: ServerResponse,
+  pathname: string,
+  distDirectory: string,
+): Promise<void> {
+  const filePath = resolveStaticFilePath(distDirectory, pathname);
 
   let contents: Buffer;
   let resolvedPath = filePath;
@@ -434,7 +434,7 @@ async function serveStatic(
     if (extname(pathname) !== "") {
       throw new ApiError("Not found", 404);
     }
-    resolvedPath = resolve(DIST_DIRECTORY, "index.html");
+    resolvedPath = resolve(distDirectory, "index.html");
     try {
       contents = await readFile(resolvedPath);
     } catch (fallbackError) {
@@ -460,33 +460,66 @@ async function serveStatic(
   }
 }
 
-const port = parseInteger(Number(process.env.PORT ?? 3000), "PORT", 1, 65_535);
-const server = createServer((request, response) => {
-  void (async () => {
-    try {
-      const url = new URL(request.url ?? "/", "http://localhost");
-      if (request.method === "GET" && url.pathname === "/healthz") {
-        sendJson(response, 200, { status: "ok" });
-      } else if (url.pathname.startsWith("/api/")) {
-        await handleApi(request, response, url.pathname);
-      } else if (request.method === "GET" || request.method === "HEAD") {
-        await serveStatic(request, response, url.pathname);
-      } else {
-        throw new ApiError("Not found", 404);
-      }
-    } catch (error) {
-      if (response.headersSent) {
-        response.destroy(error instanceof Error ? error : undefined);
-        return;
-      }
-      const status = error instanceof ApiError ? error.status : 500;
-      sendJson(response, status, {
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  })();
-});
+export interface ServerOptions {
+  distDirectory?: string;
+  workerRunner?: (request: WorkerRequest) => Promise<unknown>;
+}
 
-server.listen(port, () => {
-  console.log(`CrashLab server listening on port ${port}`);
-});
+export function createAppServer(options: ServerOptions = {}) {
+  const distDirectory = options.distDirectory ?? DIST_DIRECTORY;
+  const workerRunner = options.workerRunner ?? runWorker;
+  let workerBusy = false;
+
+  const runTask = async (task: WorkerRequest): Promise<unknown> => {
+    if (workerBusy) {
+      throw new ApiError("A search or shrink is already running", 429);
+    }
+    workerBusy = true;
+    try {
+      return await workerRunner(task);
+    } finally {
+      workerBusy = false;
+    }
+  };
+
+  return createServer((request, response) => {
+    void (async () => {
+      try {
+        const url = new URL(request.url ?? "/", "http://localhost");
+        if (request.method === "GET" && url.pathname === "/healthz") {
+          sendJson(response, 200, { status: "ok" });
+        } else if (url.pathname.startsWith("/api/")) {
+          await handleApi(request, response, url.pathname, runTask);
+        } else if (request.method === "GET" || request.method === "HEAD") {
+          await serveStatic(request, response, url.pathname, distDirectory);
+        } else {
+          throw new ApiError("Not found", 404);
+        }
+      } catch (error) {
+        if (response.headersSent) {
+          response.destroy(error instanceof Error ? error : undefined);
+          return;
+        }
+        const status = error instanceof ApiError ? error.status : 500;
+        sendJson(response, status, {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    })();
+  });
+}
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const port = parseInteger(
+    Number(process.env.PORT ?? 3000),
+    "PORT",
+    1,
+    65_535,
+  );
+  createAppServer().listen(port, () => {
+    console.log(`CrashLab server listening on port ${port}`);
+  });
+}
