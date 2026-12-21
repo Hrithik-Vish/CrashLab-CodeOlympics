@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CrashStopError, FakeDisk } from "../../src/disk.js";
 import { execute } from "../../src/execute.js";
 import { KvStore } from "../../src/kv.js";
+import { getFiredRecoveryCrashCounts } from "../../src/recovery-crash-counts.js";
 import type {
   BugFlags,
   CrashDecision,
@@ -73,7 +74,7 @@ describe("WAL tail recovery", () => {
     expect(disk.getEvents()).toHaveLength(eventCount);
   });
 
-  it("preserves a later acknowledged put after a torn tail and another crash", () => {
+  it("regression: preserves a later acknowledged put after a torn tail and crash", () => {
     const disk = new CrashBeforeFirstFsyncDisk();
     const firstStore = new KvStore(disk, ALL_OFF);
 
@@ -105,6 +106,31 @@ describe("WAL tail recovery", () => {
     expect(
       new KvStore(disk, NO_TAIL_REPAIR).recover().get("k1"),
     ).toBeUndefined();
+  });
+
+  it("ignores a recovery crash plan beyond the completed attempt's disk ops", () => {
+    const trace: TraceV2 = {
+      traceVersion: 2,
+      seed: null,
+      cycles: [
+        {
+          ops: [{ type: "put", key: "k0", value: "durable" }],
+          crashBeforeDiskOp: 2,
+          crashDecisions: [],
+          recoveryCrashes: [
+            { crashBeforeDiskOp: 1, crashDecisions: [] },
+            { crashBeforeDiskOp: 0, crashDecisions: [] },
+          ],
+        },
+      ],
+    };
+
+    const output = execute(trace, ALL_OFF);
+    expect(output.result).toEqual({ passed: true });
+    expect(getFiredRecoveryCrashCounts(trace, output)).toEqual([0]);
+    expect(
+      output.events.filter((event) => event.type === "crash"),
+    ).toHaveLength(1);
   });
 
   it.each(repairCrashScenarios)(

@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 
+const BUG_MODES = [
+  "fixed",
+  "ackBeforeFsync",
+  "noCrcCheck",
+  "truncateBeforeSnapshotDurable",
+  "noDirFsyncAfterRename",
+  "snapshotInPlace",
+  "noWalTailRepair",
+] as const;
+type BugMode = (typeof BUG_MODES)[number];
+
 interface BugStat {
   bug: string;
   failingSeeds: number | null;
@@ -9,17 +20,39 @@ interface BugStat {
   signature: string | null;
   originalOps: number | null;
   minimalOps: number | null;
+  minimalTrace: unknown | null;
   shrinkRatio: number | null;
   shrinkExecutions: number | null;
   wallTimeMs: number;
 }
 
-interface StatsReport {
-  statsVersion: 1;
-  full: boolean;
+interface VersionStats {
   seeds: number;
-  maxOps: number;
   bugs: BugStat[];
+}
+
+type ModeCounts = Record<BugMode, number>;
+
+interface RecoveryCrashBoundary {
+  boundary: number;
+  planned: number;
+  firedByMode: ModeCounts;
+}
+
+interface StatsReport {
+  statsVersion: 2;
+  full: boolean;
+  maxOps: number;
+  versions: {
+    v1: VersionStats;
+    v2: VersionStats;
+  };
+  v2Coverage: {
+    tracesWithPlannedRecoveryCrash: number;
+    tracesWithFiredRecoveryCrash: ModeCounts;
+    tracesReachingWalRepair: ModeCounts;
+    recoveryCrashesByBoundary: RecoveryCrashBoundary[];
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -32,32 +65,72 @@ function isNullableNumber(value: unknown): value is number | null {
   );
 }
 
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isModeCounts(value: unknown): value is ModeCounts {
+  return (
+    isRecord(value) &&
+    BUG_MODES.every((mode) => isCount(value[mode])) &&
+    Object.keys(value).length === BUG_MODES.length
+  );
+}
+
+function isBugStat(value: unknown): value is BugStat {
+  return (
+    isRecord(value) &&
+    typeof value.bug === "string" &&
+    isNullableNumber(value.failingSeeds) &&
+    isNullableNumber(value.failureRate) &&
+    isNullableNumber(value.firstFailingSeed) &&
+    isNullableNumber(value.seedsToFirstFailure) &&
+    (value.signature === null || typeof value.signature === "string") &&
+    isNullableNumber(value.originalOps) &&
+    isNullableNumber(value.minimalOps) &&
+    (value.minimalTrace === null || isRecord(value.minimalTrace)) &&
+    isNullableNumber(value.shrinkRatio) &&
+    isNullableNumber(value.shrinkExecutions) &&
+    typeof value.wallTimeMs === "number" &&
+    Number.isFinite(value.wallTimeMs)
+  );
+}
+
+function isVersionStats(value: unknown): value is VersionStats {
+  return (
+    isRecord(value) &&
+    isCount(value.seeds) &&
+    Array.isArray(value.bugs) &&
+    value.bugs.every(isBugStat)
+  );
+}
+
 function parseStats(value: unknown): StatsReport {
+  const validBoundaries =
+    isRecord(value) &&
+    isRecord(value.v2Coverage) &&
+    Array.isArray(value.v2Coverage.recoveryCrashesByBoundary) &&
+    value.v2Coverage.recoveryCrashesByBoundary.length === 6 &&
+    value.v2Coverage.recoveryCrashesByBoundary.every(
+      (row, index) =>
+        isRecord(row) &&
+        row.boundary === index &&
+        isCount(row.planned) &&
+        isModeCounts(row.firedByMode),
+    );
   if (
     !isRecord(value) ||
-    value.statsVersion !== 1 ||
+    value.statsVersion !== 2 ||
     typeof value.full !== "boolean" ||
-    typeof value.seeds !== "number" ||
-    !Number.isSafeInteger(value.seeds) ||
-    typeof value.maxOps !== "number" ||
-    !Number.isSafeInteger(value.maxOps) ||
-    !Array.isArray(value.bugs) ||
-    !value.bugs.every(
-      (row) =>
-        isRecord(row) &&
-        typeof row.bug === "string" &&
-        isNullableNumber(row.failingSeeds) &&
-        isNullableNumber(row.failureRate) &&
-        isNullableNumber(row.firstFailingSeed) &&
-        isNullableNumber(row.seedsToFirstFailure) &&
-        (row.signature === null || typeof row.signature === "string") &&
-        isNullableNumber(row.originalOps) &&
-        isNullableNumber(row.minimalOps) &&
-        isNullableNumber(row.shrinkRatio) &&
-        isNullableNumber(row.shrinkExecutions) &&
-        typeof row.wallTimeMs === "number" &&
-        Number.isFinite(row.wallTimeMs),
-    )
+    !isCount(value.maxOps) ||
+    !isRecord(value.versions) ||
+    !isVersionStats(value.versions.v1) ||
+    !isVersionStats(value.versions.v2) ||
+    !isRecord(value.v2Coverage) ||
+    !isCount(value.v2Coverage.tracesWithPlannedRecoveryCrash) ||
+    !isModeCounts(value.v2Coverage.tracesWithFiredRecoveryCrash) ||
+    !isModeCounts(value.v2Coverage.tracesReachingWalRepair) ||
+    !validBoundaries
   ) {
     throw new Error("The stats endpoint returned an invalid report.");
   }
@@ -76,6 +149,73 @@ function formatNumber(value: number | null): string {
 
 function formatRate(value: number | null): string {
   return value === null ? "Not measured" : `${(value * 100).toFixed(2)}%`;
+}
+
+function VersionTable({
+  label,
+  cohort,
+}: {
+  label: string;
+  cohort: VersionStats;
+}) {
+  return (
+    <section className="stats-version">
+      <h2>{label} failure rates</h2>
+      <div className="stats-table-wrap" aria-label={`${label} bug statistics`}>
+        <table className="stats-table">
+          <thead>
+            <tr>
+              <th scope="col">Bug flag</th>
+              <th scope="col">Failure rate</th>
+              <th scope="col">First failing seed</th>
+              <th scope="col">Signature</th>
+              <th scope="col">Operations</th>
+              <th scope="col">Minimized trace</th>
+            </tr>
+          </thead>
+          <tbody>
+            {cohort.bugs.map((row) => (
+              <tr key={row.bug}>
+                <th scope="row">
+                  <code>{row.bug}</code>
+                </th>
+                <td>{formatRate(row.failureRate)}</td>
+                <td>{formatNumber(row.firstFailingSeed)}</td>
+                <td>
+                  {row.signature === null ? (
+                    <span className="stats-muted">No failure found</span>
+                  ) : (
+                    <span className="stats-signature">{row.signature}</span>
+                  )}
+                </td>
+                <td>
+                  {row.originalOps === null
+                    ? "—"
+                    : `${row.originalOps} → ${formatNumber(row.minimalOps)}`}
+                </td>
+                <td>
+                  {row.minimalTrace === null ? (
+                    "—"
+                  ) : (
+                    <details>
+                      <summary>View trace</summary>
+                      <pre className="stats-trace">
+                        {JSON.stringify(row.minimalTrace, null, 2)}
+                      </pre>
+                    </details>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="stats-footnote">
+        Cohort: {cohort.seeds.toLocaleString()} forced {label} seeds. Rates are
+        only available when the report was generated in full mode.
+      </p>
+    </section>
+  );
 }
 
 export default function Stats() {
@@ -129,7 +269,9 @@ export default function Stats() {
             <strong>Stats</strong>
           </div>
           <h1>Failure statistics</h1>
-          <p>Precomputed failure rates and minimized traces by bug flag.</p>
+          <p>
+            Separate v1/v2 failure rates and randomized v2 recovery coverage.
+          </p>
         </div>
         <button
           className="button button-quiet"
@@ -161,62 +303,97 @@ export default function Stats() {
         <>
           <section className="stats-summary">
             <div>
-              <span>SEEDS CHECKED</span>
-              <strong>{report.seeds.toLocaleString()}</strong>
+              <span>V1 SEEDS</span>
+              <strong>{report.versions.v1.seeds.toLocaleString()}</strong>
             </div>
             <div>
-              <span>MAX OPERATIONS</span>
-              <strong>{report.maxOps}</strong>
+              <span>V2 SEEDS</span>
+              <strong>{report.versions.v2.seeds.toLocaleString()}</strong>
             </div>
             <div>
-              <span>FAILURE COUNTS</span>
-              <strong>{report.full ? "Complete" : "First failure only"}</strong>
+              <span>V2 PLANNED RECOVERY CRASHES</span>
+              <strong>
+                {report.v2Coverage.tracesWithPlannedRecoveryCrash.toLocaleString()}
+              </strong>
             </div>
           </section>
-          <section
-            className="stats-table-wrap"
-            aria-label="Bug failure statistics"
-          >
-            <table className="stats-table">
-              <thead>
-                <tr>
-                  <th scope="col">Bug flag</th>
-                  <th scope="col">Failure rate</th>
-                  <th scope="col">First failing seed</th>
-                  <th scope="col">Signature</th>
-                  <th scope="col">Operations</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.bugs.map((row) => (
-                  <tr key={row.bug}>
-                    <th scope="row">
-                      <code>{row.bug}</code>
-                    </th>
-                    <td>{formatRate(row.failureRate)}</td>
-                    <td>{formatNumber(row.firstFailingSeed)}</td>
-                    <td>
-                      {row.signature === null ? (
-                        <span className="stats-muted">No failure found</span>
-                      ) : (
-                        <span className="stats-signature">{row.signature}</span>
-                      )}
-                    </td>
-                    <td>
-                      {row.originalOps === null
-                        ? "—"
-                        : `${row.originalOps} → ${formatNumber(row.minimalOps)}`}
-                    </td>
+
+          <VersionTable label="V1" cohort={report.versions.v1} />
+          <VersionTable label="V2" cohort={report.versions.v2} />
+
+          <section className="stats-version">
+            <h2>V2 recovery crashes by boundary</h2>
+            <div
+              className="stats-table-wrap"
+              aria-label="Recovery crashes by boundary"
+            >
+              <table className="stats-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Boundary</th>
+                    <th scope="col">Planned entries</th>
+                    {BUG_MODES.map((mode) => (
+                      <th scope="col" key={mode}>
+                        {mode} fired
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {report.v2Coverage.recoveryCrashesByBoundary.map((row) => (
+                    <tr key={row.boundary}>
+                      <th scope="row">{row.boundary}</th>
+                      <td>{formatNumber(row.planned)}</td>
+                      {BUG_MODES.map((mode) => (
+                        <td key={mode}>
+                          {formatNumber(row.firedByMode[mode])}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
-          <p className="stats-footnote">
-            “Original → minimized” operation counts refer to the first failing
-            trace. Rates are only available when the report was generated in
-            full mode.
-          </p>
+
+          <section className="stats-version">
+            <h2>V2 recovery and WAL-repair coverage</h2>
+            <div className="stats-table-wrap" aria-label="V2 coverage by mode">
+              <table className="stats-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Mode</th>
+                    <th scope="col">Traces with fired recovery crash</th>
+                    <th scope="col">Traces reaching WAL repair</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {BUG_MODES.map((mode) => (
+                    <tr key={mode}>
+                      <th scope="row">
+                        <code>{mode}</code>
+                      </th>
+                      <td>
+                        {formatNumber(
+                          report.v2Coverage.tracesWithFiredRecoveryCrash[mode],
+                        )}
+                      </td>
+                      <td>
+                        {formatNumber(
+                          report.v2Coverage.tracesReachingWalRepair[mode],
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="stats-footnote">
+              Random v2 cohort: {report.versions.v2.seeds.toLocaleString()}{" "}
+              seeds. A recovery crash is counted only when its planned boundary
+              is reached by the actual recovery disk operations.
+            </p>
+          </section>
         </>
       )}
     </>

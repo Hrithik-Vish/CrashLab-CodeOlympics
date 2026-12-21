@@ -875,6 +875,14 @@ h1 {
   gap: 12px;
   margin-bottom: 14px;
 }
+.stats-version {
+  margin-top: 20px;
+}
+.stats-version h2 {
+  margin: 0 0 10px;
+  color: #dce3e8;
+  font: 600 14px var(--heading);
+}
 .stats-summary > div {
   display: grid;
   gap: 8px;
@@ -931,6 +939,18 @@ h1 {
 }
 .stats-table td {
   color: #aab4bb;
+}
+.stats-table details summary {
+  color: #b7d88e;
+  cursor: pointer;
+}
+.stats-trace {
+  max-width: 520px;
+  max-height: 360px;
+  overflow: auto;
+  color: #aab4bb;
+  white-space: pre-wrap;
+  font: 10px / 1.5 var(--mono);
 }
 .stats-signature {
   color: #edaa9c;

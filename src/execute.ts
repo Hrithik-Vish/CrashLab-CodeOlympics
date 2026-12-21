@@ -345,7 +345,7 @@ function lastAckedValues(events: readonly Event[]): Map<string, string> {
   return acked;
 }
 
-function executeV2(trace: TraceV2, bugs: BugFlags): ExecuteOutput {
+export function executeV2(trace: TraceV2, bugs: BugFlags): ExecuteOutput {
   const disk = new FakeDisk();
   const startedPuts: Array<{ key: string; value: string }> = [];
   let store = new KvStore(disk, bugs);
@@ -356,7 +356,11 @@ function executeV2(trace: TraceV2, bugs: BugFlags): ExecuteOutput {
   let result: ExecuteOutput["result"] = { passed: true };
   let nextOpIndex = 0;
 
-  for (const cycle of trace.cycles) {
+  for (let cycleIndex = 0; cycleIndex < trace.cycles.length; cycleIndex += 1) {
+    const cycle = trace.cycles[cycleIndex];
+    if (cycle === undefined) {
+      throw new Error(`INVALID_TRACE: cycle[${cycleIndex}] is missing`);
+    }
     const cycleOpStart = nextOpIndex;
     nextOpIndex += cycle.ops.length;
     let inFlight: { key: string; value: string } | null = null;
@@ -416,6 +420,7 @@ function executeV2(trace: TraceV2, bugs: BugFlags): ExecuteOutput {
     let interruptionIndex = 0;
     let recovered: Map<string, string> | null = null;
     let recoveryError: string | null = null;
+    let completedBeforeUnreachedCrash = false;
     let recoveryStore = new KvStore(disk, bugs);
     while (interruptionIndex < cycle.recoveryCrashes.length) {
       const interruption = cycle.recoveryCrashes[interruptionIndex];
@@ -446,9 +451,9 @@ function executeV2(trace: TraceV2, bugs: BugFlags): ExecuteOutput {
 
       const recoveryDiskOps = disk.getDiskSeq() - recoveryStartDiskSeq;
       if (interruption.crashBeforeDiskOp > recoveryDiskOps) {
-        throw new Error(
-          "INVALID_TRACE: recovery crash point exceeds recovery disk ops",
-        );
+        completedBeforeUnreachedCrash = true;
+        interruptionIndex = cycle.recoveryCrashes.length;
+        break;
       }
       if (interruption.crashBeforeDiskOp === recoveryDiskOps) {
         disk.setCrashBeforeDiskOp(null);
@@ -460,7 +465,7 @@ function executeV2(trace: TraceV2, bugs: BugFlags): ExecuteOutput {
       throw new Error("INVALID_TRACE: recovery crash point was not reached");
     }
 
-    if (recoveryError === null) {
+    if (recoveryError === null && !completedBeforeUnreachedCrash) {
       disk.setCrashBeforeDiskOp(null);
       recoveryStore = new KvStore(disk, bugs);
       try {
@@ -499,9 +504,5 @@ function executeV2(trace: TraceV2, bugs: BugFlags): ExecuteOutput {
     store = recoveryStore;
   }
 
-  return {
-    events: disk.getEvents(),
-    result,
-    crashedMidWorkload,
-  };
+  return { events: disk.getEvents(), result, crashedMidWorkload };
 }

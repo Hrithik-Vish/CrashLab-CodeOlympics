@@ -314,10 +314,11 @@ async function handleApi(
   response: ServerResponse,
   pathname: string,
   runTask: (request: WorkerRequest) => Promise<unknown>,
+  statsFile: string,
 ): Promise<void> {
   if (request.method === "GET" && pathname === "/api/stats") {
     try {
-      const contents = await readFile(STATS_FILE, "utf8");
+      const contents = await readFile(statsFile, "utf8");
       sendJson(response, 200, JSON.parse(contents) as unknown);
     } catch (error) {
       if (isRecord(error) && error.code === "ENOENT") {
@@ -488,11 +489,13 @@ async function serveStatic(
 
 export interface ServerOptions {
   distDirectory?: string;
+  statsFile?: string;
   workerRunner?: (request: WorkerRequest) => Promise<unknown>;
 }
 
 export function createAppServer(options: ServerOptions = {}) {
   const distDirectory = options.distDirectory ?? DIST_DIRECTORY;
+  const statsFile = options.statsFile ?? STATS_FILE;
   const workerRunner = options.workerRunner ?? runWorker;
   let workerBusy = false;
 
@@ -523,7 +526,7 @@ export function createAppServer(options: ServerOptions = {}) {
             sendJson(response, 200, { status: "ok" });
           }
         } else if (url.pathname.startsWith("/api/")) {
-          await handleApi(request, response, url.pathname, runTask);
+          await handleApi(request, response, url.pathname, runTask, statsFile);
         } else if (request.method === "GET" || request.method === "HEAD") {
           await serveStatic(request, response, url.pathname, distDirectory);
         } else {

@@ -1,4 +1,5 @@
 import { execute } from "./execute.js";
+import { getFiredRecoveryCrashCounts } from "./recovery-crash-counts.js";
 import type {
   BugFlags,
   CrashDecision,
@@ -56,6 +57,7 @@ function shrinkDispatch(
     let executions = 0;
     let changed = false;
     let best: TraceV2 = { ...trace, seed: null };
+    let bestOutput: ExecuteOutput;
 
     if (maxExecutions < 1) {
       return { trace: best, executions };
@@ -77,7 +79,8 @@ function shrinkDispatch(
       if (output === null) {
         return false;
       }
-      best = candidate;
+      best = pruneUnfiredRecoveryCrashes(candidate, output);
+      bestOutput = output;
       changed = true;
       return true;
     };
@@ -86,6 +89,164 @@ function shrinkDispatch(
     if (first === null) {
       throw new Error(`shrink: trace does not fail with ${signature}`);
     }
+    bestOutput = first;
+    best = pruneUnfiredRecoveryCrashes(best, first);
+
+    function pruneUnfiredRecoveryCrashes(
+      candidate: TraceV2,
+      output: ExecuteOutput,
+    ): TraceV2 {
+      const firedRecoveryCrashes = getFiredRecoveryCrashCounts(
+        candidate,
+        output,
+      );
+      return {
+        ...candidate,
+        cycles: candidate.cycles.map((cycle, index) => ({
+          ...cycle,
+          recoveryCrashes: cycle.recoveryCrashes.slice(
+            0,
+            firedRecoveryCrashes[index] ?? 0,
+          ),
+        })),
+      };
+    }
+
+    const diskOpsForCycle = (
+      candidate: TraceV2,
+      output: ExecuteOutput,
+      cycleIndex: number,
+    ): number => {
+      const opStart = candidate.cycles
+        .slice(0, cycleIndex)
+        .reduce((count, cycle) => count + cycle.ops.length, 0);
+      const cycle = candidate.cycles[cycleIndex];
+      if (cycle === undefined) {
+        return 0;
+      }
+      const opEnd = opStart + cycle.ops.length;
+      return output.events.filter(
+        (event) =>
+          "diskSeq" in event &&
+          event.opIndex !== null &&
+          event.opIndex >= opStart &&
+          event.opIndex < opEnd,
+      ).length;
+    };
+
+    const totalDiskOpsForCycle = (cycle: TraceCycle): number =>
+      cycle.ops.reduce(
+        (count, op) =>
+          count +
+          (op.type === "put"
+            ? 2
+            : bugs.snapshotInPlace
+              ? 5
+              : bugs.noDirFsyncAfterRename
+                ? 6
+                : 7),
+        0,
+      );
+
+    const shrinkCycles = (): void => {
+      let cycleIndex = 0;
+      while (
+        best.cycles.length > 1 &&
+        cycleIndex < best.cycles.length &&
+        !exhausted()
+      ) {
+        const cycles = best.cycles.filter((_, index) => index !== cycleIndex);
+        if (attempt({ ...best, cycles })) {
+          cycleIndex = Math.max(0, cycleIndex - 1);
+        } else {
+          cycleIndex += 1;
+        }
+      }
+
+      cycleIndex = 0;
+      while (cycleIndex < best.cycles.length - 1 && !exhausted()) {
+        const left = best.cycles[cycleIndex];
+        const right = best.cycles[cycleIndex + 1];
+        if (left === undefined || right === undefined) {
+          cycleIndex += 1;
+          continue;
+        }
+
+        const leftDiskOps = diskOpsForCycle(best, bestOutput, cycleIndex);
+        const leftTotalDiskOps = totalDiskOpsForCycle(left);
+        const combinedOps = [...left.ops, ...right.ops];
+        const combinedDecisions = [
+          ...left.crashDecisions,
+          ...right.crashDecisions,
+        ];
+        const combinedRecoveryCrashes = [
+          ...left.recoveryCrashes,
+          ...right.recoveryCrashes,
+        ];
+        const alternatives: TraceCycle[] = [
+          { ...left, ops: combinedOps },
+          {
+            ...left,
+            ops: combinedOps,
+            crashBeforeDiskOp: right.crashBeforeDiskOp,
+            crashDecisions: right.crashDecisions,
+            recoveryCrashes: right.recoveryCrashes,
+          },
+          {
+            ...left,
+            ops: combinedOps,
+            crashBeforeDiskOp: leftDiskOps + right.crashBeforeDiskOp,
+            crashDecisions: right.crashDecisions,
+            recoveryCrashes: right.recoveryCrashes,
+          },
+          {
+            ...left,
+            ops: combinedOps,
+            crashBeforeDiskOp: leftTotalDiskOps + right.crashBeforeDiskOp,
+            crashDecisions: right.crashDecisions,
+            recoveryCrashes: right.recoveryCrashes,
+          },
+          {
+            ...left,
+            ops: combinedOps,
+            crashBeforeDiskOp: leftTotalDiskOps + right.crashBeforeDiskOp,
+            crashDecisions: combinedDecisions,
+            recoveryCrashes: combinedRecoveryCrashes,
+          },
+          {
+            ...left,
+            ops: combinedOps,
+            crashBeforeDiskOp: leftDiskOps,
+            recoveryCrashes: combinedRecoveryCrashes,
+          },
+          {
+            ...left,
+            ops: combinedOps,
+            crashBeforeDiskOp: 0,
+            crashDecisions: [],
+            recoveryCrashes: [],
+          },
+        ];
+        let merged = false;
+        for (const combined of alternatives) {
+          const cycles = [...best.cycles];
+          cycles.splice(cycleIndex, 2, combined);
+          if (attempt({ ...best, cycles })) {
+            merged = true;
+            break;
+          }
+          if (exhausted()) {
+            break;
+          }
+        }
+        if (merged) {
+          cycleIndex = Math.max(0, cycleIndex - 1);
+        } else {
+          cycleIndex += 1;
+        }
+      }
+    };
+
     const shrinkOps = (): void => {
       for (
         let cycleIndex = 0;
@@ -102,14 +263,13 @@ function shrinkDispatch(
           const size = Math.ceil(length / chunks);
           let removed = false;
           for (let start = 0; start < length && !removed; start += size) {
-            let candidate = best;
-            for (
-              let opIndex = Math.min(start + size, length) - 1;
-              opIndex >= start;
-              opIndex -= 1
-            ) {
-              candidate = removeOpFromTrace(candidate, cycleIndex, opIndex);
-            }
+            const candidate = removeOpsFromTrace(
+              best,
+              cycleIndex,
+              start,
+              Math.min(start + size, length),
+              bestOutput,
+            );
             removed = attempt(candidate);
           }
           if (removed) {
@@ -129,93 +289,161 @@ function shrinkDispatch(
         cycleIndex < best.cycles.length && !exhausted();
         cycleIndex += 1
       ) {
-        const cycle = best.cycles[cycleIndex];
-        if (cycle === undefined) {
-          continue;
-        }
+        let cycle = best.cycles[cycleIndex];
+        if (cycle === undefined) continue;
+
         for (let kept = 0; kept < cycle.crashDecisions.length; kept += 1) {
-          const candidate = replaceCycle(best, cycleIndex, {
-            ...cycle,
-            crashDecisions: cycle.crashDecisions.slice(0, kept),
-          });
-          if (attempt(candidate)) {
+          if (
+            attempt(
+              replaceCycle(best, cycleIndex, {
+                ...cycle,
+                crashDecisions: cycle.crashDecisions.slice(0, kept),
+              }),
+            )
+          ) {
+            cycle = best.cycles[cycleIndex];
             break;
           }
         }
-        for (
-          let decisionIndex = 0;
-          decisionIndex < cycle.crashDecisions.length;
-          decisionIndex += 1
+
+        let decisionIndex = 0;
+        while (
+          decisionIndex <
+            (best.cycles[cycleIndex]?.crashDecisions.length ?? 0) &&
+          !exhausted()
         ) {
+          cycle = best.cycles[cycleIndex];
+          if (cycle === undefined) break;
           const decision = cycle.crashDecisions[decisionIndex];
-          if (decision?.keep === "none") {
+          const crashDecisions = cycle.crashDecisions.filter(
+            (_, index) => index !== decisionIndex,
+          );
+          if (
+            attempt(
+              replaceCycle(best, cycleIndex, { ...cycle, crashDecisions }),
+            )
+          ) {
             continue;
           }
-          const crashDecisions = [...cycle.crashDecisions];
-          crashDecisions[decisionIndex] = { keep: "none" };
-          attempt(replaceCycle(best, cycleIndex, { ...cycle, crashDecisions }));
+          if (decision !== undefined && decision.keep !== "none") {
+            const simplified = [...cycle.crashDecisions];
+            simplified[decisionIndex] = { keep: "none" };
+            if (
+              attempt(
+                replaceCycle(best, cycleIndex, {
+                  ...cycle,
+                  crashDecisions: simplified,
+                }),
+              )
+            ) {
+              decisionIndex += 1;
+              continue;
+            }
+          }
+          decisionIndex += 1;
         }
-        for (
-          let recoveryIndex = 0;
-          recoveryIndex < cycle.recoveryCrashes.length;
-          recoveryIndex += 1
+
+        let recoveryIndex = 0;
+        while (
+          recoveryIndex <
+            (best.cycles[cycleIndex]?.recoveryCrashes.length ?? 0) &&
+          !exhausted()
         ) {
-          attempt(
-            replaceCycle(best, cycleIndex, {
-              ...cycle,
-              recoveryCrashes: cycle.recoveryCrashes.filter(
-                (_, index) => index !== recoveryIndex,
-              ),
-            }),
+          cycle = best.cycles[cycleIndex];
+          if (cycle === undefined) break;
+          const recoveryCrashes = cycle.recoveryCrashes.filter(
+            (_, index) => index !== recoveryIndex,
           );
-        }
-        for (
-          let recoveryIndex = 0;
-          recoveryIndex < cycle.recoveryCrashes.length;
-          recoveryIndex += 1
-        ) {
+          if (
+            attempt(
+              replaceCycle(best, cycleIndex, { ...cycle, recoveryCrashes }),
+            )
+          ) {
+            continue;
+          }
+
           const recoveryCrash = cycle.recoveryCrashes[recoveryIndex];
           if (recoveryCrash === undefined) {
+            recoveryIndex += 1;
             continue;
           }
           for (
             let kept = 0;
-            kept < recoveryCrash.crashDecisions.length;
+            kept < recoveryCrash.crashDecisions.length && !exhausted();
             kept += 1
           ) {
-            const recoveryCrashes = [...cycle.recoveryCrashes];
-            recoveryCrashes[recoveryIndex] = {
+            const decisions = recoveryCrash.crashDecisions.slice(0, kept);
+            const nextRecoveryCrashes = [...cycle.recoveryCrashes];
+            nextRecoveryCrashes[recoveryIndex] = {
               ...recoveryCrash,
-              crashDecisions: recoveryCrash.crashDecisions.slice(0, kept),
+              crashDecisions: decisions,
             };
             if (
               attempt(
-                replaceCycle(best, cycleIndex, { ...cycle, recoveryCrashes }),
+                replaceCycle(best, cycleIndex, {
+                  ...cycle,
+                  recoveryCrashes: nextRecoveryCrashes,
+                }),
               )
             ) {
               break;
             }
           }
-          for (
-            let decisionIndex = 0;
-            decisionIndex < recoveryCrash.crashDecisions.length;
-            decisionIndex += 1
+
+          let decisionIndex = 0;
+          while (
+            decisionIndex <
+              (best.cycles[cycleIndex]?.recoveryCrashes[recoveryIndex]
+                ?.crashDecisions.length ?? 0) &&
+            !exhausted()
           ) {
-            const decision = recoveryCrash.crashDecisions[decisionIndex];
-            if (decision?.keep === "none") {
+            cycle = best.cycles[cycleIndex];
+            const currentRecoveryCrash = cycle?.recoveryCrashes[recoveryIndex];
+            if (cycle === undefined || currentRecoveryCrash === undefined) {
+              break;
+            }
+            const decisions = currentRecoveryCrash.crashDecisions.filter(
+              (_, index) => index !== decisionIndex,
+            );
+            const nextRecoveryCrashes = [...cycle.recoveryCrashes];
+            nextRecoveryCrashes[recoveryIndex] = {
+              ...currentRecoveryCrash,
+              crashDecisions: decisions,
+            };
+            if (
+              attempt(
+                replaceCycle(best, cycleIndex, {
+                  ...cycle,
+                  recoveryCrashes: nextRecoveryCrashes,
+                }),
+              )
+            ) {
               continue;
             }
-            const recoveryCrashes = [...cycle.recoveryCrashes];
-            const crashDecisions = [...recoveryCrash.crashDecisions];
-            crashDecisions[decisionIndex] = { keep: "none" };
-            recoveryCrashes[recoveryIndex] = {
-              ...recoveryCrash,
-              crashDecisions,
-            };
-            attempt(
-              replaceCycle(best, cycleIndex, { ...cycle, recoveryCrashes }),
-            );
+
+            const decision = currentRecoveryCrash.crashDecisions[decisionIndex];
+            if (decision !== undefined && decision.keep !== "none") {
+              const simplified = [...currentRecoveryCrash.crashDecisions];
+              simplified[decisionIndex] = { keep: "none" };
+              nextRecoveryCrashes[recoveryIndex] = {
+                ...currentRecoveryCrash,
+                crashDecisions: simplified,
+              };
+              if (
+                attempt(
+                  replaceCycle(best, cycleIndex, {
+                    ...cycle,
+                    recoveryCrashes: nextRecoveryCrashes,
+                  }),
+                )
+              ) {
+                decisionIndex += 1;
+                continue;
+              }
+            }
+            decisionIndex += 1;
           }
+          recoveryIndex += 1;
         }
       }
     };
@@ -223,18 +451,17 @@ function shrinkDispatch(
     const simplifyValues = (): void => {
       for (
         let cycleIndex = 0;
-        cycleIndex < best.cycles.length;
+        cycleIndex < best.cycles.length && !exhausted();
         cycleIndex += 1
       ) {
-        const cycle = best.cycles[cycleIndex];
-        if (cycle === undefined) {
-          continue;
-        }
-        for (const key of new Set(
-          cycle.ops.flatMap((op) =>
+        const keys = new Set(
+          best.cycles[cycleIndex]?.ops.flatMap((op) =>
             op.type === "put" && op.key !== "k0" ? [op.key] : [],
           ),
-        )) {
+        );
+        for (const key of keys) {
+          const cycle = best.cycles[cycleIndex];
+          if (cycle === undefined || exhausted()) break;
           attempt(
             replaceCycle(best, cycleIndex, {
               ...cycle,
@@ -244,7 +471,13 @@ function shrinkDispatch(
             }),
           );
         }
-        for (let opIndex = 0; opIndex < cycle.ops.length; opIndex += 1) {
+        for (
+          let opIndex = 0;
+          opIndex < (best.cycles[cycleIndex]?.ops.length ?? 0) && !exhausted();
+          opIndex += 1
+        ) {
+          const cycle = best.cycles[cycleIndex];
+          if (cycle === undefined) break;
           const op = cycle.ops[opIndex];
           if (op?.type !== "put" || op.value === "v") {
             continue;
@@ -255,9 +488,13 @@ function shrinkDispatch(
         }
         for (
           let decisionIndex = 0;
-          decisionIndex < cycle.crashDecisions.length;
+          decisionIndex <
+            (best.cycles[cycleIndex]?.crashDecisions.length ?? 0) &&
+          !exhausted();
           decisionIndex += 1
         ) {
+          const cycle = best.cycles[cycleIndex];
+          if (cycle === undefined) break;
           const decision = cycle.crashDecisions[decisionIndex];
           if (decision?.keep === "torn" && decision.tornBytes !== 1) {
             const crashDecisions = [...cycle.crashDecisions];
@@ -269,27 +506,36 @@ function shrinkDispatch(
         }
         for (
           let recoveryIndex = 0;
-          recoveryIndex < cycle.recoveryCrashes.length;
+          recoveryIndex <
+            (best.cycles[cycleIndex]?.recoveryCrashes.length ?? 0) &&
+          !exhausted();
           recoveryIndex += 1
         ) {
+          let cycle = best.cycles[cycleIndex];
+          if (cycle === undefined) break;
           const recoveryCrash = cycle.recoveryCrashes[recoveryIndex];
           if (recoveryCrash === undefined) {
             continue;
           }
           for (
             let decisionIndex = 0;
-            decisionIndex < recoveryCrash.crashDecisions.length;
+            decisionIndex < recoveryCrash.crashDecisions.length && !exhausted();
             decisionIndex += 1
           ) {
-            const decision = recoveryCrash.crashDecisions[decisionIndex];
+            cycle = best.cycles[cycleIndex];
+            const currentRecoveryCrash = cycle?.recoveryCrashes[recoveryIndex];
+            if (cycle === undefined || currentRecoveryCrash === undefined) {
+              break;
+            }
+            const decision = currentRecoveryCrash.crashDecisions[decisionIndex];
             if (decision?.keep !== "torn" || decision.tornBytes === 1) {
               continue;
             }
             const recoveryCrashes = [...cycle.recoveryCrashes];
-            const crashDecisions = [...recoveryCrash.crashDecisions];
+            const crashDecisions = [...currentRecoveryCrash.crashDecisions];
             crashDecisions[decisionIndex] = { keep: "torn", tornBytes: 1 };
             recoveryCrashes[recoveryIndex] = {
-              ...recoveryCrash,
+              ...currentRecoveryCrash,
               crashDecisions,
             };
             attempt(
@@ -303,7 +549,7 @@ function shrinkDispatch(
     const lowerCrashPoints = (): void => {
       for (
         let cycleIndex = 0;
-        cycleIndex < best.cycles.length;
+        cycleIndex < best.cycles.length && !exhausted();
         cycleIndex += 1
       ) {
         let low = 0;
@@ -327,25 +573,23 @@ function shrinkDispatch(
             low = middle + 1;
           }
         }
-        const cycle = best.cycles[cycleIndex];
-        if (cycle === undefined) {
-          continue;
-        }
         for (
           let recoveryIndex = 0;
-          recoveryIndex < cycle.recoveryCrashes.length && !exhausted();
+          recoveryIndex <
+            (best.cycles[cycleIndex]?.recoveryCrashes.length ?? 0) &&
+          !exhausted();
           recoveryIndex += 1
         ) {
           let recoveryLow = 0;
           let recoveryHigh =
-            cycle.recoveryCrashes[recoveryIndex]?.crashBeforeDiskOp ?? 0;
+            best.cycles[cycleIndex]?.recoveryCrashes[recoveryIndex]
+              ?.crashBeforeDiskOp ?? 0;
           while (recoveryLow < recoveryHigh && !exhausted()) {
             const middle = Math.floor((recoveryLow + recoveryHigh) / 2);
+            const cycle = best.cycles[cycleIndex];
+            const recoveryCrash = cycle?.recoveryCrashes[recoveryIndex];
+            if (cycle === undefined || recoveryCrash === undefined) break;
             const recoveryCrashes = [...cycle.recoveryCrashes];
-            const recoveryCrash = recoveryCrashes[recoveryIndex];
-            if (recoveryCrash === undefined) {
-              break;
-            }
             recoveryCrashes[recoveryIndex] = {
               ...recoveryCrash,
               crashBeforeDiskOp: middle,
@@ -366,6 +610,7 @@ function shrinkDispatch(
 
     do {
       changed = false;
+      shrinkCycles();
       shrinkOps();
       shrinkCrashPlans();
       simplifyValues();
@@ -388,18 +633,36 @@ function shrinkDispatch(
     };
   }
 
-  function removeOpFromTrace(
+  function removeOpsFromTrace(
     trace: TraceV2,
     cycleIndex: number,
-    opIndex: number,
+    start: number,
+    end: number,
+    output: ExecuteOutput,
   ): TraceV2 {
     const cycle = trace.cycles[cycleIndex];
     if (cycle === undefined) {
       return trace;
     }
+    const flatOpStart =
+      trace.cycles
+        .slice(0, cycleIndex)
+        .reduce((count, current) => count + current.ops.length, 0) + start;
+    const flatOpEnd = flatOpStart + (end - start);
+    const removedDiskOpsBeforeCrash = output.events.filter(
+      (event) =>
+        "diskSeq" in event &&
+        event.opIndex !== null &&
+        event.opIndex >= flatOpStart &&
+        event.opIndex < flatOpEnd,
+    ).length;
     return replaceCycle(trace, cycleIndex, {
       ...cycle,
-      ops: cycle.ops.filter((_, index) => index !== opIndex),
+      ops: [...cycle.ops.slice(0, start), ...cycle.ops.slice(end)],
+      crashBeforeDiskOp: Math.max(
+        0,
+        cycle.crashBeforeDiskOp - removedDiskOpsBeforeCrash,
+      ),
     });
   }
 

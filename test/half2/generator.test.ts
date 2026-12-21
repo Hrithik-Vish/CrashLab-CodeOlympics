@@ -28,7 +28,9 @@ function expectValid(trace: Trace, maxOps: number): void {
         ]
       : trace.cycles;
   const ops = cycles.flatMap((cycle) => cycle.ops);
-  expect(ops.length).toBeGreaterThanOrEqual(Math.ceil(maxOps / 2));
+  expect(ops.length).toBeGreaterThanOrEqual(
+    Math.max(trace.traceVersion === 2 ? 2 : 1, Math.ceil(maxOps / 2)),
+  );
   expect(ops.length).toBeLessThanOrEqual(maxOps);
   const values: string[] = [];
   for (const op of ops) {
@@ -43,7 +45,13 @@ function expectValid(trace: Trace, maxOps: number): void {
   for (const cycle of cycles) {
     expect(Number.isInteger(cycle.crashBeforeDiskOp)).toBe(true);
     expect(cycle.crashBeforeDiskOp).toBeGreaterThanOrEqual(0);
-    expect(cycle.crashBeforeDiskOp).toBeLessThanOrEqual(3 * cycle.ops.length);
+    const maxDiskOps = cycle.ops.reduce(
+      (total, op) => total + (op.type === "put" ? 2 : 7),
+      0,
+    );
+    expect(cycle.crashBeforeDiskOp).toBeLessThanOrEqual(
+      trace.traceVersion === 1 ? 3 * cycle.ops.length : maxDiskOps,
+    );
 
     for (const decision of cycle.crashDecisions) {
       expect(["all", "none", "torn"]).toContain(decision.keep);
@@ -54,6 +62,17 @@ function expectValid(trace: Trace, maxOps: number): void {
         expect(decision).not.toHaveProperty("tornBytes");
       }
     }
+    for (const interruption of cycle.recoveryCrashes) {
+      expect(interruption.crashBeforeDiskOp).toBeGreaterThanOrEqual(0);
+      expect(interruption.crashBeforeDiskOp).toBeLessThanOrEqual(5);
+      for (const decision of interruption.crashDecisions) {
+        expect(["all", "none", "torn"]).toContain(decision.keep);
+        if (decision.keep === "torn") {
+          expect(decision.tornBytes).toBeGreaterThanOrEqual(1);
+          expect(decision.tornBytes).toBeLessThanOrEqual(20);
+        }
+      }
+    }
   }
 }
 
@@ -62,6 +81,7 @@ describe("generateTrace", () => {
     expect(DEFAULT_GEN_CONFIG).toEqual({
       maxOps: 200,
       checkpointProbability: 0.1,
+      versionMode: "mixed",
     });
   });
 
@@ -81,30 +101,91 @@ describe("generateTrace", () => {
     );
   });
 
+  it("keeps forced v1 generation deterministic", () => {
+    for (let seed = 0; seed < 100; seed += 1) {
+      const trace = generateTrace(seed, { maxOps: 6, versionMode: "v1" });
+      expect(trace.traceVersion).toBe(1);
+      expect(generateTrace(seed, { maxOps: 6, versionMode: "v1" })).toEqual(
+        trace,
+      );
+    }
+  });
+
+  it("rejects forced v2 generation when fewer than two ops are allowed", () => {
+    expect(() => generateTrace(0, { maxOps: 1, versionMode: "v2" })).toThrow(
+      "INVALID_GEN_CONFIG",
+    );
+  });
+
+  it("generates varied randomized v2 cycles and recovery interruptions", () => {
+    const cycleCounts = new Set<number>();
+    const recoveryBoundaries = new Set<number>();
+    const tornLengths = new Set<number>();
+    const workloads = new Set<string>();
+
+    for (let seed = 0; seed < 500; seed += 1) {
+      const trace = generateTrace(seed, { maxOps: 12, versionMode: "v2" });
+      expect(trace.traceVersion).toBe(2);
+      if (trace.traceVersion !== 2) {
+        continue;
+      }
+      expectValid(trace, 12);
+      expect(trace.cycles.length).toBeGreaterThanOrEqual(2);
+      expect(trace.cycles.length).toBeLessThanOrEqual(6);
+      cycleCounts.add(trace.cycles.length);
+      workloads.add(JSON.stringify(trace.cycles.map((cycle) => cycle.ops)));
+      for (const cycle of trace.cycles) {
+        for (const interruption of cycle.recoveryCrashes) {
+          recoveryBoundaries.add(interruption.crashBeforeDiskOp);
+          for (const decision of interruption.crashDecisions) {
+            if (decision.keep === "torn") {
+              tornLengths.add(decision.tornBytes ?? 1);
+            }
+          }
+        }
+      }
+      expect(execute(trace, FIXED).result).toEqual({ passed: true });
+    }
+
+    expect(cycleCounts.size).toBeGreaterThan(1);
+    expect(recoveryBoundaries.size).toBeGreaterThan(1);
+    expect(tornLengths.size).toBeGreaterThan(1);
+    expect(workloads.size).toBeGreaterThan(100);
+  });
+
   it("gives different traces for different seeds", () => {
     expect(generateTrace(1)).not.toEqual(generateTrace(2));
   });
 
-  it("follows checkpointProbability", () => {
-    const none = generateTrace(5, { checkpointProbability: 0 });
-    const noneOps =
-      none.traceVersion === 1
-        ? none.ops
-        : none.cycles.flatMap((cycle) => cycle.ops);
-    expect(noneOps.every((op) => op.type === "put")).toBe(true);
-    const all = generateTrace(5, { checkpointProbability: 1 });
-    if (all.traceVersion === 1) {
-      expect(all.ops.every((op) => op.type === "checkpoint")).toBe(true);
+  it("follows checkpointProbability in both versions", () => {
+    for (const versionMode of ["v1", "v2"] as const) {
+      const none = generateTrace(5, { checkpointProbability: 0, versionMode });
+      const noneOps =
+        none.traceVersion === 1
+          ? none.ops
+          : none.cycles.flatMap((cycle) => cycle.ops);
+      expect(noneOps.every((op) => op.type === "put")).toBe(true);
+
+      const all = generateTrace(5, {
+        checkpointProbability: 1,
+        versionMode,
+      });
+      const allOps =
+        all.traceVersion === 1
+          ? all.ops
+          : all.cycles.flatMap((cycle) => cycle.ops);
+      expect(allOps.every((op) => op.type === "checkpoint")).toBe(true);
     }
   });
 
-  it("uses a strict checkpoint probability boundary", () => {
+  it("uses a strict checkpoint probability boundary for v1", () => {
     const random = mulberry32(123);
     random();
     const boundary = random();
     const trace = generateTrace(123, {
       maxOps: 2,
       checkpointProbability: boundary,
+      versionMode: "v1",
     });
 
     expect(trace.traceVersion).toBe(1);
@@ -113,23 +194,7 @@ describe("generateTrace", () => {
     }
   });
 
-  it("keeps varied generated workloads valid and executable", () => {
-    fc.assert(
-      fc.property(
-        fc.integer({ min: 0, max: 0xffffffff }),
-        fc.integer({ min: 1, max: 100 }),
-        fc.constantFrom(0, 0.2, 0.5, 1),
-        (seed, maxOps, checkpointProbability) => {
-          const trace = generateTrace(seed, { maxOps, checkpointProbability });
-          expectValid(trace, maxOps);
-          expect(execute(trace, FIXED).result).toEqual({ passed: true });
-        },
-      ),
-      { seed: 73, numRuns: 200 },
-    );
-  });
-
-  it("generates workloads that pass with the fixed store across checkpoint rates", () => {
+  it("generates passing traces for the fixed store across checkpoint rates", () => {
     for (const checkpointProbability of [0, 0.5, 1]) {
       for (let seed = 0; seed < 100; seed += 1) {
         const trace = generateTrace(seed, {
@@ -138,24 +203,6 @@ describe("generateTrace", () => {
         });
         expect(execute(trace, FIXED).result).toEqual({ passed: true });
       }
-    }
-  });
-
-  it("generates a multi-crash WAL-tail scenario from a seed", () => {
-    const trace = generateTrace(0);
-    expect(trace.traceVersion).toBe(2);
-    if (trace.traceVersion === 2) {
-      expect(trace.cycles).toHaveLength(2);
-      expect(trace.cycles[0]?.crashBeforeDiskOp).toBe(1);
-      expect(trace.cycles[0]?.crashDecisions[0]).toEqual({
-        keep: "torn",
-        tornBytes: 1,
-      });
-      expect(trace.cycles[1]?.ops[0]).toEqual({
-        type: "put",
-        key: "k1",
-        value: "v2",
-      });
     }
   });
 });

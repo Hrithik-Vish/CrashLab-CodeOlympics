@@ -24,6 +24,15 @@ const EXHAUSTIVE_SEED_COUNT = 1_000;
 const EXHAUSTIVE_MAX_OPS = 6;
 const BUG_SEED_COUNT = 10_000;
 const DETERMINISM_SEED_COUNT = 1_000;
+const STAT_MODES = [
+  "fixed",
+  "ackBeforeFsync",
+  "noCrcCheck",
+  "truncateBeforeSnapshotDurable",
+  "noDirFsyncAfterRename",
+  "snapshotInPlace",
+  "noWalTailRepair",
+] as const;
 const MANUAL_START = "<!-- MANUAL RESULTS START -->";
 const MANUAL_END = "<!-- MANUAL RESULTS END -->";
 
@@ -69,7 +78,10 @@ function checkExhaustively(): {
   let cases = 0;
   let failingTraces = 0;
   let firstFailingSeed: number | null = null;
-  const config = { maxOps: EXHAUSTIVE_MAX_OPS };
+  const config = {
+    maxOps: EXHAUSTIVE_MAX_OPS,
+    versionMode: "v1" as const,
+  };
 
   for (
     let seed = EXHAUSTIVE_FIRST_SEED;
@@ -133,12 +145,26 @@ function renderResults(
     exhaustive.failingTraces === 0
       ? `No failures found in ${exhaustive.cases.toLocaleString("en-US")} enumerated cases.`
       : `${exhaustive.failingTraces} failing traces found across ${exhaustive.cases.toLocaleString("en-US")} enumerated cases.`;
-  const bugRows = stats.bugs
-    .map(
-      (row) =>
-        `| \`${row.bug}\` | ${row.failingSeeds ?? "not measured"} | ${row.failureRate === null ? "not measured" : `${(row.failureRate * 100).toFixed(2)}%`} | ${row.firstFailingSeed ?? "none"} | ${row.minimalOps ?? "none"} | ${row.signature ?? "none"} |`,
+  const bugRows = (["v1", "v2"] as const)
+    .flatMap((version) =>
+      stats.versions[version].bugs.map(
+        (row) =>
+          `| ${version} | \`${row.bug}\` | ${row.failingSeeds ?? "not measured"} | ${row.failureRate === null ? "not measured" : `${(row.failureRate * 100).toFixed(2)}%`} | ${row.firstFailingSeed ?? "none"} | ${row.minimalOps ?? "none"} | ${row.signature ?? "none"} |`,
+      ),
     )
     .join("\n");
+  const v2NoWalFailure = stats.versions.v2.bugs.find(
+    (row) => row.bug === "noWalTailRepair",
+  );
+  const minimalNoWalTrace =
+    v2NoWalFailure?.minimalTrace === null ||
+    v2NoWalFailure?.minimalTrace === undefined
+      ? "No failing v2 trace found."
+      : `First failing seed: ${v2NoWalFailure.firstFailingSeed}\n\n\`\`\`json\n${JSON.stringify(v2NoWalFailure.minimalTrace, null, 2)}\n\`\`\``;
+  const firedRecoveryRows = STAT_MODES.map(
+    (mode) =>
+      `| \`${mode}\` | ${stats.v2Coverage.tracesWithFiredRecoveryCrash[mode]} | ${stats.v2Coverage.tracesReachingWalRepair[mode]} |`,
+  ).join("\n");
   const generated = `# CrashLab Results
 
 ## Reproducible verification run
@@ -168,11 +194,33 @@ function renderResults(
 
 ### Bug detection
 
-Each bug is measured over seeds \`0-${BUG_SEED_COUNT - 1}\`.
+V1 and v2 each use forced generation over seeds \`0-${BUG_SEED_COUNT - 1}\`.
 
-| Bug flag | Failing seeds | Failure rate | First failing seed | Minimized op count | Signature |
-|---|---:|---:|---:|---:|---|
+| Cohort | Bug flag | Failing seeds | Failure rate | First failing seed | Minimized op count | Signature |
+|---|---|---:|---:|---:|---:|---|
 ${bugRows}
+
+### Randomized v2 coverage
+
+- V2 seeds: ${stats.versions.v2.seeds}
+- Traces with at least one planned recovery crash: ${stats.v2Coverage.tracesWithPlannedRecoveryCrash}
+
+| Recovery mode | Traces with a fired recovery crash | Traces reaching WAL repair |
+|---|---:|---:|
+${firedRecoveryRows}
+
+| Boundary | Planned entries | Fired, fixed | Fired, ackBeforeFsync | Fired, noCrcCheck | Fired, truncateBeforeSnapshotDurable | Fired, noDirFsyncAfterRename | Fired, snapshotInPlace | Fired, noWalTailRepair |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+${stats.v2Coverage.recoveryCrashesByBoundary
+  .map(
+    (row) =>
+      `| ${row.boundary} | ${row.planned} | ${row.firedByMode.fixed} | ${row.firedByMode.ackBeforeFsync} | ${row.firedByMode.noCrcCheck} | ${row.firedByMode.truncateBeforeSnapshotDurable} | ${row.firedByMode.noDirFsyncAfterRename} | ${row.firedByMode.snapshotInPlace} | ${row.firedByMode.noWalTailRepair} |`,
+  )
+  .join("\n")}
+
+### Randomized v2 noWalTailRepair failure
+
+${minimalNoWalTrace}
 
 ### Determinism
 
@@ -231,9 +279,12 @@ console.log(
   `Determinism: ${determinism.mismatchingSeeds} mismatches in ${determinism.comparedSeeds} event-log comparisons.`,
 );
 
-const missingBugFailures = stats.bugs.filter(
-  (row) => row.firstFailingSeed === null,
-);
+const missingBugFailures = [
+  ...stats.versions.v1.bugs.filter(
+    (row) => row.bug !== "noWalTailRepair" && row.firstFailingSeed === null,
+  ),
+  ...stats.versions.v2.bugs.filter((row) => row.firstFailingSeed === null),
+];
 if (
   fixed.count > 0 ||
   exhaustive.failingTraces > 0 ||

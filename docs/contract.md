@@ -1,8 +1,8 @@
 # CrashLab Contract
 
-**Contract version:** 1.5.0
+**Contract version:** 1.6.0
 **Last updated:** 2026-12-21
-**Status:** Version 1.5.0 was approved by the user; co-owner acknowledgement was confirmed.
+**Status:** Version 1.6.0 was approved by the user; co-owner acknowledgement was confirmed via WhatsApp.
 
 ---
 
@@ -132,7 +132,7 @@ Who owns which half: Hrithik owns Half 2; the teammate owns Half 1 (D-014). Deta
 
 - `npm run coverage` reports line and branch coverage for `src/` and `server/`.
 - `npm run mutation` runs Stryker against `src/`, reports the mutation score, and lists surviving mutants. Meaningful survivors MUST be covered by tests; source files MUST NOT be excluded to increase the score.
-- `npm run verify` runs `scripts/verify.ts` and writes `docs/RESULTS.md`. It reports: fixed-store failures in 100,000 seeded traces; exhaustive fixed-store case and failure counts for seeds 1-1000 with up to 6 ops; each bug's failure rate over 10,000 seeds, first failing seed, and minimized op count; and whether full event logs match across two runs of the same 1,000 seeds.
+- `npm run verify` runs `scripts/verify.ts` and writes `docs/RESULTS.md`. It reports: fixed-store failures in 100,000 v1 seeded traces and 10,000 v2 seeded traces; exhaustive fixed-store case and failure counts for v1 seeds 1-1000 with up to 6 ops; separate v1 and v2 bug rates over 10,000 seeds per version, first failing seed, and minimized trace; v2 recovery-crash and WAL-repair coverage; and whether v1 and v2 event logs match across two runs of 1,000 seeds per version.
 - `docs/RESULTS.md` MUST include the command, Node version, and commit hash for each run. Timings MUST be kept separate from deterministic results.
 - README measurements MUST be sourced from `docs/RESULTS.md`. Describe passing searches as "no failures found in N cases"; do not claim they prove correctness.
 
@@ -164,7 +164,11 @@ CrashLab/                (repository root)
     half1/              Half 1 tests
     half2/              Half 2 tests
     helpers/            shared test helpers, e.g. fast-check arbitraries (owner: Half 2)
+    fixtures/           saved compatibility event logs
   fixtures/             hand-written traces (Half 1), format in section 11.3
+  scripts/
+    verify.ts
+    generate-v1-compat-baseline.ts
   out/                  generated files (git-ignored)
   README.md             shared
 ```
@@ -348,7 +352,7 @@ Version 1 compatibility: every v1 trace MUST have events identical to the pre-v1
 
 Version 2 is an ordered list of cycles. The first cycle starts with a fresh disk and store. Each cycle runs its `ops` in order, checking `crashBeforeDiskOp` relative to the disk ops issued by those ops (including the boundary after the last op). At the selected boundary, stop the current op if unfinished, resolve pending disk operations using that cycle's `crashDecisions`, and emit a `crash` event. Then recover.
 
-Each entry in `recoveryCrashes` interrupts one recovery attempt. Its `crashBeforeDiskOp` is relative to disk ops issued by that attempt. On interruption, resolve pending operations with its `crashDecisions`, emit a `crash` event, discard recovery's in-memory state, and restart recovery from durable state. The list is exhausted before a final uninterrupted recovery attempt. A planned recovery interruption MUST target a disk-op boundary the recovery attempt reaches; otherwise the Trace is invalid. An intentional recovery interruption is not a recovery error and does not by itself produce `RECOVERY_CRASHED`.
+Each entry in `recoveryCrashes` plans an interruption of one recovery attempt. Its `crashBeforeDiskOp` is relative to disk ops issued by that attempt. If that boundary is reached, resolve pending operations with its `crashDecisions`, emit a `crash` event, discard recovery's in-memory state, and restart recovery from durable state. If recovery completes before the planned boundary is reached, the plan does not fire: keep that attempt's result, emit its `recover` event, and ignore all remaining recovery-crash entries for that cycle. An unplanned recovery error also ends the attempt and ignores remaining entries. A planned boundary equal to the number of disk ops issued is the boundary after the final op and is reached. Planned interruptions are not recovery errors and do not by themselves produce `RECOVERY_CRASHED`. Execution is deterministic because firing depends only on the disk ops actually issued.
 
 After recovery succeeds, emit `recover` with the recovered state and begin the next cycle using the recovered durable disk. The final cycle also ends with a successful recovery. `diskSeq` remains a single increasing counter for the entire `execute` call. `opIndex` is the index in the flattened sequence of all cycle ops. A recovery attempt interrupted by a planned crash emits no `recover` event; only successful recoveries and unplanned recovery errors do.
 
@@ -361,10 +365,21 @@ For version 2, `crashedMidWorkload` is true if a cycle's crash interrupts an unf
 export function mulberry32(seed: number): () => number; // section 10
 
 // src/generator.ts
-export interface GenConfig { maxOps: number; checkpointProbability: number; }
-export const DEFAULT_GEN_CONFIG: GenConfig; // maxOps: 200
+export type TraceVersionMode = "mixed" | "v1" | "v2";
+export interface GenConfig {
+  maxOps: number;
+  checkpointProbability: number;
+  versionMode: TraceVersionMode;
+}
+export const DEFAULT_GEN_CONFIG: GenConfig; // maxOps: 200, checkpointProbability: 0.1, versionMode: "mixed"
 export function generateTrace(seed: number, config?: Partial<GenConfig>): Trace;
 // Same (seed, config) MUST give the same Trace. Result MUST satisfy section 7.
+// "v1" preserves the pre-v1.6.0 generator's seeded v1 traces. "v2" always returns
+// a v2 trace; "mixed" selects v1/v2 using only mulberry32. Forced v2 requires maxOps >= 2.
+
+V1 mode reproduces the pre-v1.6.0 generator output for the same seed and generation settings. Mixed mode selects v2 with probability 1/2 using the first `mulberry32` draw; if `maxOps < 2`, mixed mode selects v1. Forced modes do not consume a version-selection draw.
+
+For v2 generation, choose an integer total-op count uniformly from `max(2, ceil(maxOps / 2))` through `maxOps`. Choose 2 through `min(6, total-op count)` cycles uniformly, assign one op to each cycle, then distribute remaining ops by uniform random selection of a cycle. Each op is a checkpoint with probability `checkpointProbability`; otherwise it is a put with a uniformly selected key in `k0` through `k7` and a trace-wide increasing value. Each cycle's workload crash boundary is chosen uniformly from 0 through the maximum disk-op count for that cycle (2 per put, 7 per checkpoint). Each cycle receives 0 through 3 recovery-crash plans uniformly; each plan's boundary is chosen uniformly from 0 through 5. Workload and recovery crash-decision arrays have a uniformly chosen length from 0 through 8. Each decision uniformly selects `all`, `none`, or `torn`; a torn length is uniformly selected from 1 through 20 bytes. A recovery boundary may be unreachable for the actual recovery disk ops; section 8.2.1 defines its behavior.
 
 // src/runner.ts
 export interface FailureFound { seed: number; trace: Trace; output: ExecuteOutput; }
@@ -386,6 +401,7 @@ export function shrink(
 ): ShrinkResult;
 // The returned trace MUST still fail with the SAME signature (key may differ).
 // MUST terminate within maxExecutions calls to execute().
+// For v2 traces, the shrinker MUST remove recovery-crash entries that do not fire.
 ```
 
 Deleting ops renumbers disk ops, so a `crashBeforeDiskOp` that was valid before a deletion may point at a different moment afterward. `shrink` SHOULD re-map crash points after each deletion (for example using `opIndex` and `diskSeq` from the events of the failing run). It MUST preserve the trace version and the same failure signature. Correctness does not depend on the re-mapping: a change is kept only if `execute` still fails with the same signature.
@@ -561,7 +577,7 @@ export function mulberry32(seed: number): () => number {
 }
 ```
 
-- Generator defaults (Half 2 MAY tune these; tuning is not a contract change unless a type changes): keys `"k0"`..`"k7"`; values `"v" + counter` (unique per trace); 10% checkpoints; version 2 traces include multiple cycles and may include recovery interruptions; each cycle's `crashBeforeDiskOp` is drawn uniformly from `[0, 3 * cycle.ops.length]`; one `CrashDecision` per index `0..7`, `keep` chosen from all/none/torn, `tornBytes` random in `[1, 20]`. The generator MUST produce cases capable of exposing a torn WAL tail followed by a later acknowledged put.
+- Generator defaults: keys `"k0"`..`"k7"`; values `"v" + counter` (unique per trace); 10% checkpoints. In `"mixed"` mode, the version is selected pseudorandomly with `mulberry32`; `"v1"` mode MUST reproduce the pre-v1.6.0 generator's v1 trace for the same seed/config, and `"v2"` mode MUST always return v2. A v2 trace has a seeded-random number of cycles (2-6, bounded by `maxOps`) and seeded-random valid operations. Each cycle's workload crash point is selected from the disk-op boundaries through the maximum disk ops for its operations (2 per put, 7 per checkpoint). Crash decisions use seeded-random `all`/`none`/`torn` outcomes and torn lengths in `[1, 20]`. Each cycle may have a seeded-random number of recovery-crash plans; each planned boundary is selected uniformly from `[0, 5]`, with seeded-random crash decisions. Unreached plans follow section 8.2.1. Randomness MUST be from `mulberry32`; seed-specific hand-targeted trace overrides MUST NOT be used. The generator MUST produce cases capable of exposing a torn WAL tail followed by a later acknowledged put.
 - Tuning goal (not binding): bug `ackBeforeFsync` should fail on about 10 to 30 percent of seeds; bugs 3 to 5 may be rarer.
 
 ---
@@ -613,15 +629,88 @@ Events of the buggy run (`bytesHex` is elided here as `...`; real runs contain t
 
 `fixtures/<name>.json` contains `{ "bugs": BugFlags, "trace": Trace, "expect": Result-like }` where `expect` is `{ "passed": true }` or `{ "passed": false, "signature": "...", "key": "..." | null }`. Half 1 owns fixtures; Half 2 MAY read them.
 
+`test/fixtures/v1-compat-4418.json` contains a bounded corpus of v1 traces, bug flags, and complete expected `events` and `result` values generated by the code at commit `4418e383`. It MUST include the exact generating command and source commit in its metadata. Generate it with `npx tsx scripts/generate-v1-compat-baseline.ts --source <worktree-at-4418e383> --out test/fixtures/v1-compat-4418.json`. The test compares events through the first crash, verdict/signature/recovered state, and exact full logs for `noWalTailRepair: true`.
+
 ### 11.4 `out/stats.json`
 
-Written by `--stats` to `out/stats.json` (`--out` does not affect it), pretty-printed JSON with 2-space indent, UTF-8:
+Written by `--stats` to `out/stats.json` (`--out` does not affect it), pretty-printed JSON with 2-space indent, UTF-8. Version 2 keeps the v1 and v2 cohorts separate:
 
 ```json
-{ "statsVersion": 1, "full": false, "seeds": 10000, "maxOps": 200, "bugs": [] }
+{
+  "statsVersion": 2,
+  "full": false,
+  "maxOps": 200,
+  "versions": {
+    "v1": { "seeds": 10000, "bugs": [] },
+    "v2": { "seeds": 10000, "bugs": [] }
+  },
+  "v2Coverage": {
+    "tracesWithPlannedRecoveryCrash": 0,
+    "tracesWithFiredRecoveryCrash": {
+      "fixed": 0, "ackBeforeFsync": 0, "noCrcCheck": 0,
+      "truncateBeforeSnapshotDurable": 0, "noDirFsyncAfterRename": 0,
+      "snapshotInPlace": 0, "noWalTailRepair": 0
+    },
+    "tracesReachingWalRepair": {
+      "fixed": 0, "ackBeforeFsync": 0, "noCrcCheck": 0,
+      "truncateBeforeSnapshotDurable": 0, "noDirFsyncAfterRename": 0,
+      "snapshotInPlace": 0, "noWalTailRepair": 0
+    },
+    "recoveryCrashesByBoundary": [
+      {
+        "boundary": 0, "planned": 0,
+        "firedByMode": {
+          "fixed": 0, "ackBeforeFsync": 0, "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 0, "noDirFsyncAfterRename": 0,
+          "snapshotInPlace": 0, "noWalTailRepair": 0
+        }
+      },
+      {
+        "boundary": 1, "planned": 0,
+        "firedByMode": {
+          "fixed": 0, "ackBeforeFsync": 0, "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 0, "noDirFsyncAfterRename": 0,
+          "snapshotInPlace": 0, "noWalTailRepair": 0
+        }
+      },
+      {
+        "boundary": 2, "planned": 0,
+        "firedByMode": {
+          "fixed": 0, "ackBeforeFsync": 0, "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 0, "noDirFsyncAfterRename": 0,
+          "snapshotInPlace": 0, "noWalTailRepair": 0
+        }
+      },
+      {
+        "boundary": 3, "planned": 0,
+        "firedByMode": {
+          "fixed": 0, "ackBeforeFsync": 0, "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 0, "noDirFsyncAfterRename": 0,
+          "snapshotInPlace": 0, "noWalTailRepair": 0
+        }
+      },
+      {
+        "boundary": 4, "planned": 0,
+        "firedByMode": {
+          "fixed": 0, "ackBeforeFsync": 0, "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 0, "noDirFsyncAfterRename": 0,
+          "snapshotInPlace": 0, "noWalTailRepair": 0
+        }
+      },
+      {
+        "boundary": 5, "planned": 0,
+        "firedByMode": {
+          "fixed": 0, "ackBeforeFsync": 0, "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 0, "noDirFsyncAfterRename": 0,
+          "snapshotInPlace": 0, "noWalTailRepair": 0
+        }
+      }
+    ]
+  }
+}
 ```
 
-`bugs` has one entry per bug flag, in the order of section 6, each measured with only that bug on, over seeds starting at 0:
+Both version cohorts start at seed 0 and use the same seed count. V1 uses `versionMode: "v1"` and the v1 generator behavior from before contract 1.6.0; v2 uses `versionMode: "v2"`. Each `bugs` array has one entry per bug flag, in the order of section 6, measured with only that bug on, over its version's cohort:
 
 | Field | Meaning | If no failure |
 |---|---|---|
@@ -632,11 +721,16 @@ Written by `--stats` to `out/stats.json` (`--out` does not affect it), pretty-pr
 | `seedsToFirstFailure` | seeds run up to and including that one | `null` |
 | `signature` | signature of that first failure | `null` |
 | `originalOps`, `minimalOps` | op count of that failure before and after `shrink` | `null` |
+| `minimalTrace` | minimized failing trace | `null` |
 | `shrinkRatio` | `originalOps / minimalOps` | `null` |
 | `shrinkExecutions` | `execute` calls made by `shrink` | `null` |
 | `wallTimeMs` | whole milliseconds for this bug's seed runs and shrink | measured |
 
-`src/stats.ts` exports `collectStats(seedCount: number, config?: Partial<GenConfig>, full?: boolean)`, which returns this object.
+`tracesWithPlannedRecoveryCrash` counts v2 traces containing at least one planned recovery crash. `tracesWithFiredRecoveryCrash` and `tracesReachingWalRepair` are maps keyed by `"fixed"` and each bug flag name; they count v2 traces whose run in that mode fired at least one recovery crash or issued WAL repair disk ops, respectively. `recoveryCrashesByBoundary` has one row for every boundary 0 through 5. `planned` counts planned entries across the v2 cohort once; `firedByMode` counts actually fired entries when each trace is run once with all flags off (`"fixed"`) and once with each individual bug flag on. A plan fires only when its boundary is reached under that run's actual recovery disk ops. Coverage fields are computed over the full seed cohort even when `full` is false.
+
+`src/stats.ts` exports `collectStats(seedCount: number, config?: Partial<GenConfig>, full?: boolean)`, which returns this object. `full` controls whether all failures are counted for each bug; first-failure and recovery-coverage fields are still reported for the configured cohorts. V1 and v2 use the same seed range but are generated in forced `"v1"` and `"v2"` modes, respectively.
+
+`server/precompute.ts` writes this schema; `GET /api/stats` returns it unchanged. The web Stats screen MUST validate `statsVersion: 2`, show separate v1 and v2 tables, display the v2 planned/fired boundary counts and repair coverage, and make each minimized trace available for inspection.
 
 ---
 
@@ -653,8 +747,8 @@ Run as `npx tsx src/cli.ts [options]` (and as `crashlab` via `package.json` `bin
 | `--seeds <n>` | How many seeds to try, starting at 0. | 10000 |
 | `--ops <n>` | `maxOps` for the generator. | 200 |
 | `--out <path>` | Where to write the `TraceFile`. | `out/trace.json` |
-| `--stats` | For each of the 6 bugs, run seeds until the first failure (at most `--seeds`), print the stats table and write `out/stats.json` (section 11.4). | off |
-| `--full` | Only with `--stats`: run all `--seeds` seeds per bug, so the failure rate is measured. | off |
+| `--stats` | For each bug, run both v1 and v2 cohorts until their first failure (at most `--seeds` each), print separate version tables and v2 recovery coverage, and write `out/stats.json` (section 11.4). | off |
+| `--full` | Only with `--stats`: count all failures across both version cohorts. | off |
 | `--exhaustive` | Enumerate every crash point and legal pending-operation outcome for a generated version 1 trace of 1-6 ops. Requires `--fixed`, `--seed`, and `--ops` from 1 to 6. | off |
 
 `--exhaustive` cannot be combined with `--demo`, `--bug`, `--stats`, or `--full`. It does not write a TraceFile. It prints `EXHAUSTIVE: <PASS|FAIL> cases=<n> crashPoints=<n>` and then the standard `RESULT:` line. On failure, the result signature is from the first failing combination. `crashPoints` includes the boundary after the final disk operation. Every pending operation is tested with `all`, `none`, and `torn`; writes enumerate every legal torn prefix length from 1 through `L - 1`, while a write shorter than 2 bytes and a torn truncate or rename follow the contract's none behavior. Exhaustive enumeration is version 1 only.
@@ -694,15 +788,17 @@ Other output text (banners, colors) is free-form and NOT part of the contract.
 4. `execute` is deterministic (run twice, deep-equal) and does not mutate its input.
 5. Every checker rule 1 to 6 (section 9.8) fires on a hand-made scenario.
 6. WAL-tail repair is tested for every repair disk-op boundary, including torn temp writes; interrupted repair leaves a `wal.tmp` that is safely reused; no repair operations occur when the WAL has no invalid tail; no modeled crash point loses a complete valid WAL prefix.
-7. V1 compatibility is tested over many seeds and bug-flag combinations: events through the first crash always match the pre-v1.5.0 implementation; full logs match when no invalid tail exists; otherwise verdict, signature, and recovered state match; `noWalTailRepair: true` reproduces old logs exactly.
+7. V1 compatibility is tested against saved event logs from commit `4418e383` using `test/fixtures/v1-compat-4418.json`; its metadata records the exact generating command. With `noWalTailRepair: true`, full logs MUST match those saved logs.
 8. V2 checks invariants after every successful recovery, permits an unacked put to survive or be lost at its first crash, and rejects later appearance/disappearance of an observed value without a subsequent put changing that key. Test `crashedMidWorkload` to ensure repair events do not change it.
+9. A named v2 regression test preserves a later acknowledged put after a torn WAL tail and subsequent crash; this scenario MUST NOT be hard-coded in the generator.
 
 **Half 2 MUST have tests proving:**
 
-1. `generateTrace(seed)` is deterministic and always satisfies section 7; seeded traces exercise multiple crash/recovery cycles and recovery interruptions.
+1. `generateTrace(seed)` is deterministic and always satisfies section 7; v2 traces exercise multiple crash/recovery cycles and include randomized recovery-crash plans whose unreachable entries are ignored as specified in section 8.2.1. Tests cover each boundary 0 through 5 and verify planned-versus-fired accounting.
 2. `shrink` against the real `execute`: the result still fails with the same signature, has `<=` the original ops, and terminates within `maxExecutions`.
 3. `findFailure` with all flags false finds nothing over 2000 seeds (after Checkpoint 1).
-4. CLI `--demo` exits 0 and prints a valid final `RESULT:` line.
+4. V1 and v2 statistics use separate forced-version cohorts; the v1 counts remain comparable to the pre-v1.6.0 results.
+5. CLI `--demo` exits 0 and prints a valid final `RESULT:` line.
 
 **Property-based tests with `fast-check` (recommended).** Properties to cover, in addition to the example-based tests above:
 
@@ -768,6 +864,7 @@ Simple disk model only (append-only files, four file names, no directories, no b
 | D-027 | 2026-12-18 | User | Amend D-011 narrowly: the zero-dependency static viewer for the existing TraceFile is in scope; richer UI work remains out of scope. | Half 2 |
 | D-028 | 2026-12-21 | User and co-owner | Add pinned coverage and mutation-testing dev dependencies and reproducible verification scripts/reports (sections 5.2 and 17); co-owner acknowledgement was confirmed through WhatsApp. | all |
 | D-029 | 2026-12-21 | User | Add v2 traces for multiple crash/recovery cycles and recovery interruptions; repair invalid WAL tails copy-on-write through `wal.tmp`; preserve valid WAL prefix; add `noWalTailRepair`; check state continuity after each recovery; preserve v1 trace semantics and saved TraceFile display with the explicit event-log compatibility rules in sections 8, 9.7-9.8, and 11.1. | Half 1, Half 2 |
+| D-030 | 2026-12-21 | User and co-owner | Unreached v2 recovery-crash plans do not fire and suppress later plans for that cycle; random v2 generation replaces seed-targeted traces; v1/v2 stats are separate; report planned and fired recovery crashes by boundary; shrink away non-firing plans; add a v1 golden event-log fixture from commit `4418e383`; upgrade stats schema and web consumer to version 2. | Half 1, Half 2, UI |
 
 ### Open questions (do NOT guess; resolve and log)
 
@@ -779,4 +876,4 @@ Simple disk model only (append-only files, four file names, no directories, no b
 
 ## 17. Reproducible verification
 
-The measurements and commands defined in section 5.2 are part of the project workflow. Coverage and mutation reports are generated on demand; `npm run verify` writes the deterministic results to `docs/RESULTS.md`. Tool dependencies are dev-only and do not change runtime behavior.
+The measurements and commands defined in section 5.2 are part of the project workflow. Coverage and mutation reports are generated on demand; `npm run verify` writes the deterministic results to `docs/RESULTS.md`, with distinct v1/v2 cohorts and v2 recovery/repair coverage. Tool dependencies are dev-only and do not change runtime behavior.

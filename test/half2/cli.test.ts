@@ -98,16 +98,16 @@ describe("cli", { timeout: 30000 }, () => {
     const failure = await crashlabInProcess(
       "--bug",
       "ackBeforeFsync",
-      "--seed",
-      "2",
+      "--seeds",
+      "100",
       "--out",
       out,
     );
     expect(failure.status).toBe(1);
-    expect(failure.stdout).toContain("RESULT: FAIL seed=2");
-    expect(
-      (JSON.parse(readFileSync(out, "utf8")) as TraceFile).result.passed,
-    ).toBe(false);
+    expect(failure.stdout).toMatch(/RESULT: FAIL seed=\d+/);
+    const savedFailure = JSON.parse(readFileSync(out, "utf8")) as TraceFile;
+    expect(savedFailure.result.passed).toBe(false);
+    expect(failure.stdout).toContain(`seed=${savedFailure.seed}`);
 
     const invalid = await crashlabInProcess("--bug", "unknownBug");
     expect(invalid.status).toBe(2);
@@ -171,11 +171,18 @@ describe("cli", { timeout: 30000 }, () => {
       expect(run.last).toBe(
         "RESULT: PASS seed=- signature=none originalOps=- minimalOps=- executions=-",
       );
+      expect(run.stdout).toContain("V1 cohort: 30 seeds");
+      expect(run.stdout).toContain("V2 cohort: 30 seeds");
+      expect(run.stdout).toContain("V2 traces with planned recovery crashes:");
       const report = JSON.parse(
         readFileSync(join(directory, "out", "stats.json"), "utf8"),
       );
       expect(report.full).toBe(full);
-      expect(report.bugs).toHaveLength(6);
+      expect(report.versions.v1.seeds).toBe(30);
+      expect(report.versions.v2.seeds).toBe(30);
+      expect(report.versions.v1.bugs).toHaveLength(6);
+      expect(report.versions.v2.bugs).toHaveLength(6);
+      expect(report.v2Coverage.recoveryCrashesByBoundary).toHaveLength(6);
     }
   });
 
@@ -196,7 +203,7 @@ describe("cli", { timeout: 30000 }, () => {
   });
 
   it("allows checkpoint traces with --ops 6", () => {
-    const trace = generateTrace(0, { maxOps: 6 });
+    const trace = generateTrace(0, { maxOps: 6, versionMode: "v1" });
     expect(trace.traceVersion).toBe(1);
     if (trace.traceVersion === 1) {
       expect(trace.ops.some((op) => op.type === "checkpoint")).toBe(true);

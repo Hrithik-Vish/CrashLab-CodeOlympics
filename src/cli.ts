@@ -123,24 +123,53 @@ function countOps(trace: Trace): number {
 }
 
 function printStats(report: StatsReport): void {
+  for (const version of ["v1", "v2"] as const) {
+    const cohort = report.versions[version];
+    console.log(`${version.toUpperCase()} cohort: ${cohort.seeds} seeds`);
+    console.table(
+      cohort.bugs.map((row) => ({
+        bug: row.bug,
+        failingSeeds: row.failingSeeds ?? "-",
+        failureRate: row.failureRate ?? "-",
+        firstFailingSeed: row.firstFailingSeed ?? "-",
+        seedsToFirstFailure: row.seedsToFirstFailure ?? "-",
+        signature: row.signature ?? "-",
+      })),
+    );
+    console.table(
+      cohort.bugs.map((row) => ({
+        bug: row.bug,
+        originalOps: row.originalOps ?? "-",
+        minimalOps: row.minimalOps ?? "-",
+        shrinkRatio: row.shrinkRatio?.toFixed(1) ?? "-",
+        shrinkExecutions: row.shrinkExecutions ?? "-",
+        wallTimeMs: row.wallTimeMs,
+      })),
+    );
+  }
+  console.log(
+    `V2 traces with planned recovery crashes: ${report.v2Coverage.tracesWithPlannedRecoveryCrash}`,
+  );
   console.table(
-    report.bugs.map((row) => ({
-      bug: row.bug,
-      failingSeeds: row.failingSeeds ?? "-",
-      failureRate: row.failureRate ?? "-",
-      firstFailingSeed: row.firstFailingSeed ?? "-",
-      seedsToFirstFailure: row.seedsToFirstFailure ?? "-",
-      signature: row.signature ?? "-",
+    report.v2Coverage.recoveryCrashesByBoundary.map((row) => ({
+      boundary: row.boundary,
+      planned: row.planned,
+      firedFixed: row.firedByMode.fixed,
+      firedAckBeforeFsync: row.firedByMode.ackBeforeFsync,
+      firedNoCrcCheck: row.firedByMode.noCrcCheck,
+      firedTruncateBeforeSnapshotDurable:
+        row.firedByMode.truncateBeforeSnapshotDurable,
+      firedNoDirFsyncAfterRename: row.firedByMode.noDirFsyncAfterRename,
+      firedSnapshotInPlace: row.firedByMode.snapshotInPlace,
+      firedNoWalTailRepair: row.firedByMode.noWalTailRepair,
     })),
   );
   console.table(
-    report.bugs.map((row) => ({
-      bug: row.bug,
-      originalOps: row.originalOps ?? "-",
-      minimalOps: row.minimalOps ?? "-",
-      shrinkRatio: row.shrinkRatio?.toFixed(1) ?? "-",
-      shrinkExecutions: row.shrinkExecutions ?? "-",
-      wallTimeMs: row.wallTimeMs,
+    (["fixed", ...BUG_NAMES] as const).map((mode) => ({
+      mode,
+      tracesWithFiredRecoveryCrash:
+        report.v2Coverage.tracesWithFiredRecoveryCrash[mode],
+      tracesReachingWalRepair: report.v2Coverage.tracesReachingWalRepair[mode],
     })),
   );
 }
@@ -165,6 +194,9 @@ function run(argv: string[]): number {
       throw new UsageError(
         "--stats cannot be used with --demo, --fixed, --bug, --exhaustive or --seed",
       );
+    }
+    if (maxOps < 2) {
+      throw new UsageError("--ops must be at least 2 with --stats");
     }
     const report = collectStats(seedCount, { maxOps }, options.full);
     printStats(report);
@@ -192,7 +224,10 @@ function run(argv: string[]): number {
     if (maxOps > 6) {
       throw new UsageError("--exhaustive requires --ops between 1 and 6");
     }
-    const generated = generateTrace(seed, { maxOps });
+    const generated = generateTrace(seed, {
+      maxOps,
+      versionMode: "v1",
+    });
     if (generated.traceVersion !== 1) {
       throw new Error("--exhaustive requires a version 1 trace");
     }

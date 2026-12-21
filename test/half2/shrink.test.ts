@@ -2,12 +2,12 @@ import fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { execute } from "../../src/execute.js";
 import { shrink } from "../../src/shrink.js";
-import type { BugFlags, Op, Trace, TraceV1 } from "../../src/types.js";
+import type { BugFlags, Op, Trace, TraceV1, TraceV2 } from "../../src/types.js";
 import { traceArbitrary } from "../helpers/trace-arbitrary.js";
 
 vi.mock("../../src/execute.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/execute.js")>();
-  return { execute: vi.fn(actual.execute) };
+  return { ...actual, execute: vi.fn(actual.execute) };
 });
 
 const BUGGY: BugFlags = {
@@ -44,6 +44,50 @@ const failing: TraceV1 = {
   ops: [put("k0", "v1")],
   crashBeforeDiskOp: 1,
   crashDecisions: [],
+};
+
+const failingV2WithUnreachableRecoveryCrashes: TraceV2 = {
+  traceVersion: 2,
+  seed: 44,
+  cycles: [
+    {
+      ops: [put("k0", "v1")],
+      crashBeforeDiskOp: 1,
+      crashDecisions: [],
+      recoveryCrashes: [
+        { crashBeforeDiskOp: 5, crashDecisions: [] },
+        { crashBeforeDiskOp: 0, crashDecisions: [] },
+      ],
+    },
+  ],
+};
+
+const failingV2WithExtraCycle: TraceV2 = {
+  traceVersion: 2,
+  seed: 45,
+  cycles: [
+    {
+      ops: [put("k1", "earlier"), put("k0", "later"), put("k2", "unstarted")],
+      crashBeforeDiskOp: 3,
+      crashDecisions: [],
+      recoveryCrashes: [],
+    },
+    {
+      ops: [put("k4", "extra")],
+      crashBeforeDiskOp: 100,
+      crashDecisions: [],
+      recoveryCrashes: [],
+    },
+  ],
+};
+
+const noTailRepair: BugFlags = {
+  ackBeforeFsync: false,
+  noCrcCheck: false,
+  truncateBeforeSnapshotDurable: false,
+  noDirFsyncAfterRename: false,
+  snapshotInPlace: false,
+  noWalTailRepair: true,
 };
 
 const failingAfterCompletedPut: TraceV1 = {
@@ -104,6 +148,99 @@ describe("shrink", () => {
     const result = shrink(failingAfterCompletedPut, BUGGY, "ACKED_KEY_LOST");
 
     expect(expectTraceV1(result.trace).crashDecisions).toEqual([]);
+    expect(execute(result.trace, BUGGY).result).toMatchObject({
+      passed: false,
+      signature: "ACKED_KEY_LOST",
+    });
+  });
+
+  it("prunes recovery crash entries that do not fire", () => {
+    const result = shrink(
+      failingV2WithUnreachableRecoveryCrashes,
+      BUGGY,
+      "ACKED_KEY_LOST",
+      1,
+    );
+
+    expect(result.executions).toBe(1);
+    expect(result.trace.traceVersion).toBe(2);
+    if (result.trace.traceVersion === 2) {
+      expect(result.trace.cycles[0]?.recoveryCrashes).toEqual([]);
+    }
+    expect(execute(result.trace, BUGGY).result).toMatchObject({
+      passed: false,
+      signature: "ACKED_KEY_LOST",
+    });
+  });
+
+  it("removes redundant v2 cycles and remaps op-deletion crash boundaries", () => {
+    const result = shrink(failingV2WithExtraCycle, BUGGY, "ACKED_KEY_LOST");
+
+    expect(result.trace).toEqual({
+      traceVersion: 2,
+      seed: null,
+      cycles: [
+        {
+          ops: [put("k0")],
+          crashBeforeDiskOp: 1,
+          crashDecisions: [],
+          recoveryCrashes: [],
+        },
+      ],
+    });
+    expect(execute(result.trace, BUGGY).result).toMatchObject({
+      passed: false,
+      signature: "ACKED_KEY_LOST",
+    });
+  });
+
+  it("tries merging adjacent v2 cycles when neither can be removed", () => {
+    const trace: TraceV2 = {
+      traceVersion: 2,
+      seed: 46,
+      cycles: [
+        {
+          ops: [put("k0", "safe"), put("k1", "torn")],
+          crashBeforeDiskOp: 3,
+          crashDecisions: [{ keep: "torn", tornBytes: 1 }],
+          recoveryCrashes: [],
+        },
+        {
+          ops: [put("k2", "later")],
+          crashBeforeDiskOp: 2,
+          crashDecisions: [],
+          recoveryCrashes: [],
+        },
+      ],
+    };
+
+    const result = shrink(trace, noTailRepair, "ACKED_KEY_LOST");
+    const attemptedMergedCycle = vi
+      .mocked(execute)
+      .mock.calls.some(
+        ([candidate]) =>
+          candidate.traceVersion === 2 &&
+          candidate.cycles.length === 1 &&
+          candidate.cycles[0]?.ops.length === 3,
+      );
+
+    expect(attemptedMergedCycle).toBe(true);
+    expect(result.trace.traceVersion).toBe(2);
+    if (result.trace.traceVersion === 2) {
+      expect(result.trace.cycles).toHaveLength(2);
+    }
+    expect(execute(result.trace, noTailRepair).result).toMatchObject({
+      passed: false,
+      signature: "ACKED_KEY_LOST",
+    });
+  });
+
+  it("counts v2 executions against the configured limit", () => {
+    const result = shrink(failingV2WithExtraCycle, BUGGY, "ACKED_KEY_LOST", 7);
+
+    expect(result.executions).toBe(vi.mocked(execute).mock.calls.length);
+    expect(result.executions).toBe(7);
+    expect(result.executions).toBeLessThanOrEqual(7);
     expect(execute(result.trace, BUGGY).result).toMatchObject({
       passed: false,
       signature: "ACKED_KEY_LOST",

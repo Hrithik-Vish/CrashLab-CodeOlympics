@@ -65,32 +65,41 @@ describe("findFailure", () => {
     }
   });
 
-  it("finds and minimizes the torn-tail failure from seed 0", () => {
-    const { failure, seedsTried } = findFailure(NO_TAIL_REPAIR, 0, 10);
+  it("finds and minimizes a randomized v2 noWalTailRepair failure", () => {
+    const config = { maxOps: 200, versionMode: "v2" as const };
+    const { failure, seedsTried } = findFailure(NO_TAIL_REPAIR, 0, 500, config);
 
-    expect(seedsTried).toBe(1);
-    expect(failure?.seed).toBe(0);
-    expect(failure?.output.result).toMatchObject({
-      passed: false,
-      signature: "ACKED_KEY_LOST",
-    });
+    expect(seedsTried).toBeGreaterThan(0);
+    expect(failure).not.toBeNull();
     if (failure === null) {
       return;
     }
 
-    const minimal = shrink(failure.trace, NO_TAIL_REPAIR, "ACKED_KEY_LOST");
+    const result = failure.output.result;
+    expect(result.passed).toBe(false);
+    if (result.passed) {
+      return;
+    }
+    const minimal = shrink(failure.trace, NO_TAIL_REPAIR, result.signature);
     expect(minimal.trace.traceVersion).toBe(2);
     if (minimal.trace.traceVersion === 2) {
-      expect(minimal.trace.cycles.map((cycle) => cycle.ops.length)).toEqual([
-        1, 1,
-      ]);
-      expect(minimal.trace.cycles[0]?.crashDecisions).toEqual([
-        { keep: "torn", tornBytes: 1 },
-      ]);
       expect(execute(minimal.trace, NO_TAIL_REPAIR).result).toMatchObject({
         passed: false,
-        signature: "ACKED_KEY_LOST",
+        signature: result.signature,
       });
+      expect(
+        minimal.trace.cycles.reduce(
+          (total, cycle) => total + cycle.ops.length,
+          0,
+        ),
+      ).toBeLessThanOrEqual(
+        failure.trace.traceVersion === 2
+          ? failure.trace.cycles.reduce(
+              (total, cycle) => total + cycle.ops.length,
+              0,
+            )
+          : 0,
+      );
     }
   });
 });

@@ -4,7 +4,7 @@
 
 - Command: `npm run verify`
 - Node: `v24.13.0`
-- Commit: `4418e383016282a78675fc2a5189c7124bb5fccf`
+- Commit: `b8dd0015b75a91afb93763973e0410a433d58611`
 - Worktree: `dirty`
 - Timings: not recorded; execution time varies by machine.
 
@@ -27,16 +27,93 @@
 
 ### Bug detection
 
-Each bug is measured over seeds `0-9999`.
+V1 and v2 each use forced generation over seeds `0-9999`.
 
-| Bug flag | Failing seeds | Failure rate | First failing seed | Minimized op count | Signature |
-|---|---:|---:|---:|---:|---|
-| `ackBeforeFsync` | 3586 | 35.86% | 0 | 1 | ACKED_KEY_LOST |
-| `noCrcCheck` | 3359 | 33.59% | 0 | 1 | PHANTOM_KEY |
-| `truncateBeforeSnapshotDurable` | 1967 | 19.67% | 1 | 4 | STALE_VALUE |
-| `noDirFsyncAfterRename` | 1188 | 11.88% | 2 | 2 | ACKED_KEY_LOST |
-| `snapshotInPlace` | 357 | 3.57% | 2 | 2 | RECOVERY_CRASHED |
-| `noWalTailRepair` | 1250 | 12.50% | 0 | 2 | ACKED_KEY_LOST |
+| Cohort | Bug flag | Failing seeds | Failure rate | First failing seed | Minimized op count | Signature |
+|---|---|---:|---:|---:|---:|---|
+| v1 | `ackBeforeFsync` | 2653 | 26.53% | 2 | 2 | STALE_VALUE |
+| v1 | `noCrcCheck` | 2394 | 23.94% | 2 | 1 | PHANTOM_KEY |
+| v1 | `truncateBeforeSnapshotDurable` | 2240 | 22.40% | 1 | 4 | STALE_VALUE |
+| v1 | `noDirFsyncAfterRename` | 1348 | 13.48% | 2 | 2 | ACKED_KEY_LOST |
+| v1 | `snapshotInPlace` | 405 | 4.05% | 2 | 2 | RECOVERY_CRASHED |
+| v1 | `noWalTailRepair` | 0 | 0.00% | none | none | none |
+| v2 | `ackBeforeFsync` | 6571 | 65.71% | 1 | 2 | STALE_VALUE |
+| v2 | `noCrcCheck` | 3508 | 35.08% | 7 | 1 | CORRUPT_VALUE |
+| v2 | `truncateBeforeSnapshotDurable` | 5149 | 51.49% | 2 | 4 | STALE_VALUE |
+| v2 | `noDirFsyncAfterRename` | 7552 | 75.52% | 0 | 2 | ACKED_KEY_LOST |
+| v2 | `snapshotInPlace` | 1222 | 12.22% | 10 | 2 | RECOVERY_CRASHED |
+| v2 | `noWalTailRepair` | 846 | 8.46% | 10 | 3 | STALE_VALUE |
+
+### Randomized v2 coverage
+
+- V2 seeds: 10000
+- Traces with at least one planned recovery crash: 9844
+
+| Recovery mode | Traces with a fired recovery crash | Traces reaching WAL repair |
+|---|---:|---:|
+| `fixed` | 5573 | 3508 |
+| `ackBeforeFsync` | 5573 | 3508 |
+| `noCrcCheck` | 4103 | 0 |
+| `truncateBeforeSnapshotDurable` | 5573 | 3508 |
+| `noDirFsyncAfterRename` | 5283 | 2813 |
+| `snapshotInPlace` | 5222 | 3364 |
+| `noWalTailRepair` | 4103 | 0 |
+
+| Boundary | Planned entries | Fired, fixed | Fired, ackBeforeFsync | Fired, noCrcCheck | Fired, truncateBeforeSnapshotDurable | Fired, noDirFsyncAfterRename | Fired, snapshotInPlace | Fired, noWalTailRepair |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 10096 | 6126 | 6126 | 5710 | 6126 | 6051 | 5650 | 5710 |
+| 1 | 10121 | 885 | 885 | 0 | 885 | 674 | 859 | 0 |
+| 2 | 9864 | 901 | 901 | 0 | 901 | 704 | 857 | 0 |
+| 3 | 9889 | 901 | 901 | 0 | 901 | 690 | 895 | 0 |
+| 4 | 10025 | 945 | 945 | 0 | 945 | 734 | 872 | 0 |
+| 5 | 9978 | 909 | 909 | 0 | 909 | 702 | 862 | 0 |
+
+### Randomized v2 noWalTailRepair failure
+
+First failing seed: 10
+
+```json
+{
+  "traceVersion": 2,
+  "seed": null,
+  "cycles": [
+    {
+      "ops": [
+        {
+          "type": "put",
+          "key": "k7",
+          "value": "v"
+        },
+        {
+          "type": "put",
+          "key": "k0",
+          "value": "v"
+        }
+      ],
+      "crashBeforeDiskOp": 3,
+      "crashDecisions": [
+        {
+          "keep": "torn",
+          "tornBytes": 1
+        }
+      ],
+      "recoveryCrashes": []
+    },
+    {
+      "ops": [
+        {
+          "type": "put",
+          "key": "k7",
+          "value": "v117"
+        }
+      ],
+      "crashBeforeDiskOp": 2,
+      "crashDecisions": [],
+      "recoveryCrashes": []
+    }
+  ]
+}
+```
 
 ### Determinism
 
