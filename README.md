@@ -77,6 +77,8 @@ Run `npm run verify` to generate the reproducible report at [docs/RESULTS.md](do
 
 The report includes the first v2 `noWalTailRepair` failure and its minimized trace when found. The mutation score is recorded manually in [docs/RESULTS.md](docs/RESULTS.md); it is not produced by `npm run verify`.
 
+The last completed mutation measurement was `70.72%` total (`76.16%` covered), from `npm run mutation -- --concurrency 4` at commit `e20c534647b9d0d279fc8fce2a219ae6cfa13d10` (1,803 mutants). It predates the current code commit; the current full run was cancelled before completion, so this is historical and not a score for the current code.
+
 ## Known limitations
 
 - The fake disk is a simple append-only model with four file names. It has no directories, bit rot, or metadata semantics beyond `rename`.

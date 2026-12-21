@@ -4,8 +4,8 @@
 
 - Command: `npm run verify`
 - Node: `v24.13.0`
-- Commit: `64598f2a83991addbfdb6c18d367a2d5709b4335`
-- Worktree: `dirty`
+- Commit: `3911bb2f6ab15ef5e174df77ce7b3573182dd53d`
+- Worktree: `clean`
 - Timings: not recorded; execution time varies by machine.
 
 ### Fixed store: generated traces
@@ -37,12 +37,12 @@ V1 and v2 each use forced generation over seeds `0-9999`.
 | v1 | `noDirFsyncAfterRename` | 1348 | 13.48% | 2 | 2 | ACKED_KEY_LOST |
 | v1 | `snapshotInPlace` | 405 | 4.05% | 2 | 2 | RECOVERY_CRASHED |
 | v1 | `noWalTailRepair` | 0 | 0.00% | none | none | none |
-| v2 | `ackBeforeFsync` | 6571 | 65.71% | 1 | 2 | STALE_VALUE |
-| v2 | `noCrcCheck` | 3508 | 35.08% | 7 | 1 | CORRUPT_VALUE |
-| v2 | `truncateBeforeSnapshotDurable` | 5149 | 51.49% | 2 | 4 | STALE_VALUE |
-| v2 | `noDirFsyncAfterRename` | 7552 | 75.52% | 0 | 2 | ACKED_KEY_LOST |
-| v2 | `snapshotInPlace` | 1222 | 12.22% | 10 | 2 | RECOVERY_CRASHED |
-| v2 | `noWalTailRepair` | 846 | 8.46% | 10 | 3 | STALE_VALUE |
+| v2 | `ackBeforeFsync` | 9917 | 99.17% | 0 | 2 | STALE_VALUE |
+| v2 | `noCrcCheck` | 9880 | 98.80% | 0 | 1 | PHANTOM_KEY |
+| v2 | `truncateBeforeSnapshotDurable` | 1640 | 16.40% | 7 | 2 | ACKED_KEY_LOST |
+| v2 | `noDirFsyncAfterRename` | 8545 | 85.45% | 0 | 2 | ACKED_KEY_LOST |
+| v2 | `snapshotInPlace` | 342 | 3.42% | 29 | 1 | RECOVERY_CRASHED |
+| v2 | `noWalTailRepair` | 4482 | 44.82% | 5 | 3 | STALE_VALUE |
 
 ### Randomized v2 coverage
 
@@ -51,26 +51,26 @@ V1 and v2 each use forced generation over seeds `0-9999`.
 
 | Recovery mode | Traces with a fired recovery crash | Traces reaching WAL repair |
 |---|---:|---:|
-| `fixed` | 5573 | 3508 |
-| `ackBeforeFsync` | 5573 | 3508 |
-| `noCrcCheck` | 4103 | 0 |
-| `truncateBeforeSnapshotDurable` | 5573 | 3508 |
-| `noDirFsyncAfterRename` | 5283 | 2813 |
-| `snapshotInPlace` | 5222 | 3364 |
-| `noWalTailRepair` | 4103 | 0 |
+| `fixed` | 9844 | 9880 |
+| `ackBeforeFsync` | 9844 | 9880 |
+| `noCrcCheck` | 4061 | 0 |
+| `truncateBeforeSnapshotDurable` | 9844 | 9880 |
+| `noDirFsyncAfterRename` | 7357 | 6413 |
+| `snapshotInPlace` | 9309 | 9251 |
+| `noWalTailRepair` | 4061 | 0 |
 
 | Boundary | Planned entries | Fired, fixed | Fired, ackBeforeFsync | Fired, noCrcCheck | Fired, truncateBeforeSnapshotDurable | Fired, noDirFsyncAfterRename | Fired, snapshotInPlace | Fired, noWalTailRepair |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0 | 10096 | 6126 | 6126 | 5710 | 6126 | 6051 | 5650 | 5710 |
-| 1 | 10121 | 885 | 885 | 0 | 885 | 674 | 859 | 0 |
-| 2 | 9864 | 901 | 901 | 0 | 901 | 704 | 857 | 0 |
-| 3 | 9889 | 901 | 901 | 0 | 901 | 690 | 895 | 0 |
-| 4 | 10025 | 945 | 945 | 0 | 945 | 734 | 872 | 0 |
-| 5 | 9978 | 909 | 909 | 0 | 909 | 702 | 862 | 0 |
+| 0 | 15526 | 15526 | 15526 | 5623 | 15526 | 8875 | 13068 | 5623 |
+| 1 | 9038 | 9038 | 9038 | 0 | 9038 | 3001 | 6955 | 0 |
+| 2 | 8626 | 8626 | 8626 | 0 | 8626 | 2799 | 6563 | 0 |
+| 3 | 8966 | 8966 | 8966 | 0 | 8966 | 2991 | 6880 | 0 |
+| 4 | 8992 | 8992 | 8992 | 0 | 8992 | 2981 | 6929 | 0 |
+| 5 | 8899 | 8899 | 8899 | 0 | 8899 | 2993 | 6767 | 0 |
 
 ### Randomized v2 noWalTailRepair failure
 
-First failing seed: 10
+First failing seed: 5
 
 ```json
 {
@@ -81,7 +81,7 @@ First failing seed: 10
       "ops": [
         {
           "type": "put",
-          "key": "k7",
+          "key": "k6",
           "value": "v"
         },
         {
@@ -103,8 +103,8 @@ First failing seed: 10
       "ops": [
         {
           "type": "put",
-          "key": "k7",
-          "value": "v117"
+          "key": "k6",
+          "value": "v126"
         }
       ],
       "crashBeforeDiskOp": 2,
@@ -125,9 +125,11 @@ First failing seed: 10
 - Result: all compared event logs matched
 
 <!-- MANUAL RESULTS START -->
-## Manually recorded mutation run
+## Mutation testing status
 
-This result was transcribed from the Stryker output; it was not produced by `npm run verify`.
+These are the last completed mutation results available; they predate current code commit `080a53d`. The full run for the current revision was cancelled at the user's request, and its partial results are discarded. No current-revision full mutation score is claimed.
+
+### Last completed recorded run
 
 - Command: `npm run mutation -- --concurrency 4`
 - Recorded: 2026-12-21
@@ -141,4 +143,20 @@ This result was transcribed from the Stryker output; it was not produced by `npm
 - Timeout: 87
 - No coverage: 129
 - Errors: 0
+
+### Previously completed targeted runs
+
+These targeted scores are historical and are not a substitute for a clean full run on the current revision.
+
+| Source file | Mutation score | Covered score |
+|---|---:|---:|
+| `src/checker.ts` | 92.61% | 93.14% |
+| `src/kv.ts` | 97.40% | 97.40% |
+| `src/wal-format.ts` | 93.30% | 93.30% |
+| `src/disk.ts` | 95.67% | 96.09% |
+| `src/execute.ts` | 69.42% | 74.73% |
+| `src/shrink.ts` | 54.21% | 66.30% |
+| `src/generator.ts` | 87.26% | 87.94% |
+
+The second-round targeted `src/execute.ts` run was interrupted before completion; it produced no score.
 <!-- MANUAL RESULTS END -->
