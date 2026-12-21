@@ -1,174 +1,22 @@
 import { useMemo, useState } from "react";
 import demoTraceFile from "../../demo/trace.json";
 import { failureStory } from "../../src/story.js";
-import type {
-  BugFlags,
-  CrashOutcome,
-  Event,
-  FailureSignature,
-  Trace,
-  TraceFile,
-} from "../../src/types.js";
+import type { Event, Trace, TraceFile } from "../../src/types.js";
+import type { Screen } from "./App";
 import type { TraceOrigin } from "./app-state.js";
 import { deriveCrashedMidWorkload } from "./crashed.js";
-import { getTraceOpCount, getTraceOps, isTrace } from "./trace-utils.js";
+import { parseTraceFile } from "./trace-file.js";
+import { getTraceOpCount, getTraceOps } from "./trace-utils.js";
 
 interface ReplayProps {
   traceFile: TraceFile | null;
   traceFileName: string | null;
   origin: TraceOrigin | null;
+  onNavigate: (screen: Screen) => void;
   onTraceFileChange: (
     traceFile: TraceFile | null,
     fileName: string | null,
   ) => void;
-}
-
-const BUG_KEYS = [
-  "ackBeforeFsync",
-  "noCrcCheck",
-  "truncateBeforeSnapshotDurable",
-  "noDirFsyncAfterRename",
-  "snapshotInPlace",
-] as const satisfies readonly (keyof BugFlags)[];
-const NEW_BUG_KEYS = [
-  "noWalTailRepair",
-] as const satisfies readonly (keyof BugFlags)[];
-
-const FILE_NAMES = ["wal", "snapshot", "snapshot.tmp", "wal.tmp"] as const;
-const FAILURE_SIGNATURES = [
-  "ACKED_KEY_LOST",
-  "STALE_VALUE",
-  "CORRUPT_VALUE",
-  "PHANTOM_KEY",
-  "RECOVERY_CRASHED",
-] as const satisfies readonly FailureSignature[];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value);
-}
-
-function isBugFlags(value: unknown): value is BugFlags {
-  return (
-    isRecord(value) &&
-    BUG_KEYS.every((key) => typeof value[key] === "boolean") &&
-    NEW_BUG_KEYS.every(
-      (key) => value[key] === undefined || typeof value[key] === "boolean",
-    )
-  );
-}
-
-function isCrashOutcome(value: unknown): value is CrashOutcome {
-  return (
-    isRecord(value) &&
-    isInteger(value.pendingIndex) &&
-    (value.kind === "write" ||
-      value.kind === "truncate" ||
-      value.kind === "rename") &&
-    typeof value.target === "string" &&
-    (value.applied === "all" ||
-      value.applied === "none" ||
-      value.applied === "torn") &&
-    (value.bytesKept === undefined ||
-      (isInteger(value.bytesKept) && value.bytesKept >= 0)) &&
-    (value.bytesTotal === undefined ||
-      (isInteger(value.bytesTotal) && value.bytesTotal >= 0))
-  );
-}
-
-function isEvent(value: unknown): value is Event {
-  if (
-    !isRecord(value) ||
-    !isInteger(value.i) ||
-    !(value.opIndex === null || isInteger(value.opIndex))
-  ) {
-    return false;
-  }
-  switch (value.type) {
-    case "write":
-      return (
-        isInteger(value.diskSeq) &&
-        FILE_NAMES.includes(value.file as (typeof FILE_NAMES)[number]) &&
-        typeof value.bytesHex === "string" &&
-        /^(?:[0-9a-f]{2})*$/i.test(value.bytesHex)
-      );
-    case "fsync":
-    case "truncate":
-      return (
-        isInteger(value.diskSeq) &&
-        FILE_NAMES.includes(value.file as (typeof FILE_NAMES)[number])
-      );
-    case "rename":
-      return (
-        isInteger(value.diskSeq) &&
-        FILE_NAMES.includes(value.from as (typeof FILE_NAMES)[number]) &&
-        FILE_NAMES.includes(value.to as (typeof FILE_NAMES)[number])
-      );
-    case "fsyncDir":
-      return isInteger(value.diskSeq);
-    case "ack":
-      return typeof value.key === "string" && typeof value.value === "string";
-    case "crash":
-      return (
-        Array.isArray(value.outcomes) && value.outcomes.every(isCrashOutcome)
-      );
-    case "recover":
-      return (
-        typeof value.ok === "boolean" &&
-        (value.error === undefined || typeof value.error === "string") &&
-        (value.state === undefined ||
-          (isRecord(value.state) &&
-            Object.values(value.state).every(
-              (item) => typeof item === "string",
-            )))
-      );
-    default:
-      return false;
-  }
-}
-
-function isResult(value: unknown): value is TraceFile["result"] {
-  if (!isRecord(value)) return false;
-  if (value.passed === true) return true;
-  return (
-    value.passed === false &&
-    FAILURE_SIGNATURES.includes(
-      value.signature as (typeof FAILURE_SIGNATURES)[number],
-    ) &&
-    (value.key === null || typeof value.key === "string") &&
-    typeof value.message === "string"
-  );
-}
-
-function isTraceFile(value: unknown): value is TraceFile {
-  if (
-    !isRecord(value) ||
-    value.fileVersion !== 1 ||
-    !isBugFlags(value.bugs) ||
-    !(value.seed === null || isInteger(value.seed)) ||
-    !isTrace(value.original) ||
-    !(value.minimal === null || isTrace(value.minimal)) ||
-    !Array.isArray(value.events) ||
-    !value.events.every(isEvent) ||
-    !isResult(value.result) ||
-    !isRecord(value.stats)
-  ) {
-    return false;
-  }
-  const stats = value.stats;
-  return (
-    isInteger(stats.seedsTried) &&
-    stats.seedsTried >= 0 &&
-    isInteger(stats.shrinkExecutions) &&
-    stats.shrinkExecutions >= 0 &&
-    isInteger(stats.originalOps) &&
-    stats.originalOps >= 0 &&
-    (stats.minimalOps === null ||
-      (isInteger(stats.minimalOps) && stats.minimalOps >= 0))
-  );
 }
 
 function getStoryTrace(file: TraceFile): Trace {
@@ -473,6 +321,7 @@ export default function Replay({
   traceFile,
   traceFileName,
   origin,
+  onNavigate,
   onTraceFileChange,
 }: ReplayProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -506,21 +355,13 @@ export default function Replay({
   }
 
   function loadTraceFile(parsed: unknown, name: string) {
-    if (!isTraceFile(parsed)) {
+    const normalized = parseTraceFile(parsed);
+    if (normalized === null) {
       setLoadError("This file is not a valid CrashLab TraceFile.");
       return;
     }
     setLoadError(null);
-    onTraceFileChange(
-      {
-        ...parsed,
-        bugs: {
-          ...parsed.bugs,
-          noWalTailRepair: parsed.bugs.noWalTailRepair ?? false,
-        },
-      },
-      name,
-    );
+    onTraceFileChange(normalized, name);
   }
 
   function loadDemo() {
@@ -595,10 +436,17 @@ export default function Replay({
           </label>
           <button
             className="button button-quiet demo-button"
+            onClick={() => onNavigate("run")}
+            type="button"
+          >
+            Browse sample traces
+          </button>
+          <button
+            className="button button-quiet demo-button"
             onClick={loadDemo}
             type="button"
           >
-            Try the demo
+            Try the default demo
           </button>
           <div className="privacy-note">
             <span>●</span> File loading and replay stay local
@@ -669,6 +517,39 @@ export default function Replay({
                 </span>
               </output>
             )}
+
+          <div className="next-step-bar">
+            <span>
+              {traceFile.result.passed
+                ? "This trace passed all durability checks. Pick a failing sample on Run or compare runs."
+                : "Select any event on the left to inspect its bytes and crash outcome. Next, minimize or compare this failure:"}
+            </span>
+            <div className="next-step-actions">
+              <button
+                className="button button-quiet"
+                onClick={() => onNavigate("run")}
+                type="button"
+              >
+                Pick another sample
+              </button>
+              {!traceFile.result.passed && (
+                <button
+                  className="button button-quiet"
+                  onClick={() => onNavigate("shrink")}
+                  type="button"
+                >
+                  Shrink failure
+                </button>
+              )}
+              <button
+                className="button button-primary"
+                onClick={() => onNavigate("compare")}
+                type="button"
+              >
+                Compare against fixed →
+              </button>
+            </div>
+          </div>
 
           <div className="replay-heading">
             <div>

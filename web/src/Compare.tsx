@@ -6,10 +6,12 @@ import type {
   Trace,
   TraceFile,
 } from "../../src/types.js";
+import type { Screen } from "./App";
 import { getTraceOpCount } from "./trace-utils.js";
 
 interface CompareProps {
   traceFile: TraceFile | null;
+  onNavigate: (screen: Screen) => void;
 }
 
 interface SideResult {
@@ -100,7 +102,7 @@ function eventDescription(event: Event): string {
   }
 }
 
-export default function Compare({ traceFile }: CompareProps) {
+export default function Compare({ traceFile, onNavigate }: CompareProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [comparison, setComparison] = useState<CompareResponse | null>(null);
@@ -173,9 +175,17 @@ export default function Compare({ traceFile }: CompareProps) {
           <p className="eyebrow">No trace open</p>
           <h2>Open a trace in Replay first.</h2>
           <p className="welcome-copy">
-            Compare runs the same trace with its selected bug flags and again
-            with every bug flag disabled.
+            Compare runs the same trace twice — once with its selected bug flags
+            and once with every bug flag disabled — and highlights the exact
+            event where behavior diverges.
           </p>
+          <button
+            className="button button-primary"
+            onClick={() => onNavigate("run")}
+            type="button"
+          >
+            Choose a sample on Run
+          </button>
         </section>
       ) : (
         <section className="operation-panel">
@@ -200,17 +210,26 @@ export default function Compare({ traceFile }: CompareProps) {
           )}
           <div className="operation-actions">
             <p>
-              Selected bug flags will be compared against the fully fixed
-              behavior.
+              Click Compare trace to run both versions on the server and
+              pinpoint the first event where they diverge.
             </p>
-            <button
-              className="button button-primary"
-              disabled={busy}
-              onClick={() => void compareTrace()}
-              type="button"
-            >
-              {busy ? "Comparing…" : "Compare trace"}
-            </button>
+            <div className="next-step-actions">
+              <button
+                className="button button-quiet"
+                onClick={() => onNavigate("replay")}
+                type="button"
+              >
+                Back to Replay
+              </button>
+              <button
+                className="button button-primary"
+                disabled={busy}
+                onClick={() => void compareTrace()}
+                type="button"
+              >
+                {busy ? "Comparing…" : "Compare trace"}
+              </button>
+            </div>
           </div>
           <p className="compare-crash-note">
             {trace?.traceVersion === 1

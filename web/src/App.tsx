@@ -7,8 +7,9 @@ import Run from "./Run";
 import Shrink from "./Shrink";
 import Stats from "./Stats";
 import type { RunSettings, TraceOrigin } from "./app-state.js";
+import { normalizeTraceFile } from "./trace-file.js";
 
-type Screen = "run" | "replay" | "shrink" | "stats" | "compare";
+export type Screen = "run" | "replay" | "shrink" | "stats" | "compare";
 
 const SCREENS: readonly Screen[] = [
   "run",
@@ -25,7 +26,7 @@ function screenFromHash(): Screen {
 
 // The bundled demo is a known-good TraceFile (checked by the tests), so Replay
 // starts populated instead of empty.
-const DEMO_TRACE = demoTraceFile as unknown as TraceFile;
+const DEMO_TRACE = normalizeTraceFile(demoTraceFile as unknown as TraceFile);
 const DEMO_NAME = "Demo trace · seed 2";
 
 const INITIAL_SETTINGS: RunSettings = {
@@ -67,11 +68,12 @@ export default function App() {
     file: TraceFile | null,
     name: string | null,
     origin: TraceOrigin | null,
+    nextScreen: Screen = "replay",
   ) {
     setTraceFile(file);
     setTraceFileName(name);
     setTraceOrigin(origin);
-    if (file !== null) setScreen("replay");
+    if (file !== null) setScreen(nextScreen);
   }
 
   return (
@@ -129,14 +131,20 @@ export default function App() {
 
       {screen === "run" ? (
         <Run
+          activeTraceName={traceFileName}
           lastResult={lastRunResult}
           onFailure={(file, name) => updateTraceFile(file, name, "search")}
           onLastResultChange={setLastRunResult}
+          onLoadLocal={(file, name, target = "replay") =>
+            updateTraceFile(file, name, "local", target)
+          }
+          onNavigate={setScreen}
           onSettingsChange={setSettings}
           settings={settings}
         />
       ) : screen === "replay" ? (
         <Replay
+          onNavigate={setScreen}
           onTraceFileChange={(file, name) =>
             updateTraceFile(file, name, file === null ? null : "local")
           }
@@ -146,6 +154,7 @@ export default function App() {
         />
       ) : screen === "shrink" ? (
         <Shrink
+          onNavigate={setScreen}
           onTraceFileChange={(file, name) =>
             updateTraceFile(file, name, file === null ? null : "shrink")
           }
@@ -154,7 +163,7 @@ export default function App() {
       ) : screen === "stats" ? (
         <Stats />
       ) : (
-        <Compare traceFile={traceFile} />
+        <Compare onNavigate={setScreen} traceFile={traceFile} />
       )}
 
       <footer className="app-footer">
@@ -163,8 +172,8 @@ export default function App() {
           crash-consistency testing
         </span>
         <span>
-          Replay stays in your browser. Shrink and Compare send the open trace
-          to the server.
+          Loading samples and replaying stays in your browser. Search, Shrink,
+          and Compare run on the server.
         </span>
       </footer>
     </main>

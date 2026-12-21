@@ -270,7 +270,10 @@ export default function Stats() {
           </div>
           <h1>Failure statistics</h1>
           <p>
-            Separate v1/v2 failure rates and randomized v2 recovery coverage.
+            Precomputed results across 10,000 forced <code>v1</code>{" "}
+            (single-crash) and 10,000 forced <code>v2</code> (multi-cycle +
+            recovery-crash) seeds. Boundaries <code>0–5</code> correspond to the
+            5-op copy-on-write WAL repair path plus its post-op boundary.
           </p>
         </div>
         <button
