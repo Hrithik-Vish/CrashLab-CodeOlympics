@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { generateTrace } from "../../src/generator.js";
 import type { TraceFile } from "../../src/types.js";
 
@@ -32,7 +32,82 @@ function crashlabIn(cwd: string, ...args: string[]) {
   return { status: run.status, last, stdout: run.stdout };
 }
 
+async function crashlabInProcess(...args: string[]) {
+  const originalArgv = process.argv;
+  const originalExitCode = process.exitCode;
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  const log = vi
+    .spyOn(console, "log")
+    .mockImplementation((...values: unknown[]) => {
+      stdout.push(values.map(String).join(" "));
+    });
+  const error = vi
+    .spyOn(console, "error")
+    .mockImplementation((...values: unknown[]) => {
+      stderr.push(values.map(String).join(" "));
+    });
+
+  process.argv = [process.execPath, CLI, ...args];
+  try {
+    vi.resetModules();
+    await import("../../src/cli.js");
+    return {
+      status: process.exitCode ?? 0,
+      stdout: stdout.join("\n"),
+      stderr: stderr.join("\n"),
+    };
+  } finally {
+    process.argv = originalArgv;
+    process.exitCode = originalExitCode;
+    log.mockRestore();
+    error.mockRestore();
+  }
+}
+
 describe("cli", { timeout: 30000 }, () => {
+  it("runs fixed, failing, exhaustive, and invalid invocations in process", async () => {
+    const fixed = await crashlabInProcess(
+      "--fixed",
+      "--seed",
+      "2",
+      "--ops",
+      "1",
+    );
+    expect(fixed.status).toBe(0);
+    expect(fixed.stdout).toContain("RESULT: PASS seed=2");
+
+    const exhaustive = await crashlabInProcess(
+      "--exhaustive",
+      "--fixed",
+      "--seed",
+      "2",
+      "--ops",
+      "1",
+    );
+    expect(exhaustive.status).toBe(0);
+    expect(exhaustive.stdout).toContain("EXHAUSTIVE: PASS");
+
+    const out = join(directory, "in-process-trace.json");
+    const failure = await crashlabInProcess(
+      "--bug",
+      "ackBeforeFsync",
+      "--seed",
+      "2",
+      "--out",
+      out,
+    );
+    expect(failure.status).toBe(1);
+    expect(failure.stdout).toContain("RESULT: FAIL seed=2");
+    expect(
+      (JSON.parse(readFileSync(out, "utf8")) as TraceFile).result.passed,
+    ).toBe(false);
+
+    const invalid = await crashlabInProcess("--bug", "unknownBug");
+    expect(invalid.status).toBe(2);
+    expect(invalid.stderr).toContain("unknown bug");
+  });
+
   it("runs the demo, then passes the same seed with --fixed", () => {
     const out = join(directory, "nested", "trace.json");
     const demo = crashlab("--demo", "--out", out);

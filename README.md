@@ -14,6 +14,7 @@ npm ci
 npm ci --prefix web
 npm test
 npm run check
+npm run verify
 ```
 
 Run the demo (the default bug is `ackBeforeFsync`), search for a particular bug, or check a saved seed with all bugs disabled:
@@ -27,7 +28,7 @@ npx tsx src/cli.ts --exhaustive --fixed --seed 1 --ops 6
 
 The demo writes a `TraceFile` to `out/trace.json`. Open the web app (below) and use **Load trace.json** on the Replay screen to step through it. Loading and replaying a local file stays in your browser. Running Shrink or Compare sends the currently open trace to the CrashLab server.
 
-`--exhaustive --fixed --seed <n> --ops <1-6>` checks every crash boundary and every legal pending-operation outcome for the generated small trace, including checkpoint paths. A pass establishes correctness only for that finite workload under this simulator. The CLI also supports `--bug`, `--seed`, `--seeds`, `--ops`, `--out`, `--stats`, `--full`, and `--fixed`.
+`--exhaustive --fixed --seed <n> --ops <1-6>` checks every crash boundary and every legal pending-operation outcome for the generated small trace, including checkpoint paths. A pass means no failures were found in those enumerated cases; it is not proof that the store is correct. The CLI also supports `--bug`, `--seed`, `--seeds`, `--ops`, `--out`, `--stats`, `--full`, and `--fixed`.
 
 ## Web app
 
@@ -68,17 +69,9 @@ The free tier sleeps after idle time. To keep it awake, have an external pinger 
 
 ## Results
 
-Measured with `npx tsx src/cli.ts --stats --full --seeds 10000` using the default 200-op generator limit. These rates are specific to the seeded generator and the first 10,000 seeds.
+Run `npm run verify` to generate the reproducible report at [docs/RESULTS.md](docs/RESULTS.md). The latest report found no failures in 100,000 fixed-store seeded cases or 106,873 exhaustive crash/outcome cases, and all 1,000 full event-log comparisons matched. Bug rates and minimized traces are in the report. These finite results are not proof of correctness.
 
-| Bug flag | Failure rate | First failing seed | Signature | Original ops | Minimized ops |
-|---|---:|---:|---|---:|---:|
-| `ackBeforeFsync` | 26.53% | 2 | `STALE_VALUE` | 174 | 2 |
-| `noCrcCheck` | 23.94% | 2 | `PHANTOM_KEY` | 174 | 1 |
-| `truncateBeforeSnapshotDurable` | 22.40% | 1 | `STALE_VALUE` | 163 | 4 |
-| `noDirFsyncAfterRename` | 13.48% | 2 | `ACKED_KEY_LOST` | 174 | 2 |
-| `snapshotInPlace` | 4.05% | 2 | `RECOVERY_CRASHED` | 174 | 2 |
-
-The mutation-style test also confirms each bug is detected within 10,000 seeds. With every bug flag disabled, the suite finds no failure across the first 2,000 generated seeds.
+The mutation score is recorded manually in [docs/RESULTS.md](docs/RESULTS.md); it is not produced by `npm run verify`.
 
 ## Known limitations
 

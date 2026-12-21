@@ -37,6 +37,27 @@ const failing: Trace = {
   crashDecisions: [],
 };
 
+const failingAfterCompletedPut: Trace = {
+  traceVersion: 1,
+  seed: 43,
+  ops: [
+    put("k1", "earlier"),
+    put("k0", "later"),
+    put("k2", "unstarted"),
+    put("k3", "also-unstarted"),
+    put("k4", "still-unstarted"),
+    put("k5", "more-unstarted"),
+    put("k6", "extra-unstarted"),
+    put("k7", "last-unstarted"),
+  ],
+  crashBeforeDiskOp: 3,
+  crashDecisions: [
+    { keep: "none" },
+    { keep: "all" },
+    { keep: "torn", tornBytes: 1 },
+  ],
+};
+
 beforeEach(() => {
   vi.mocked(execute).mockClear();
 });
@@ -50,6 +71,44 @@ describe("shrink", () => {
       ops: [put("k0", "v")],
       crashBeforeDiskOp: 1,
       crashDecisions: [],
+    });
+  });
+
+  it("removes irrelevant operations and remaps the crash boundary", () => {
+    const result = shrink(failingAfterCompletedPut, BUGGY, "ACKED_KEY_LOST");
+
+    expect(result.trace).toEqual({
+      traceVersion: 1,
+      seed: null,
+      ops: [put("k0")],
+      crashBeforeDiskOp: 1,
+      crashDecisions: [],
+    });
+    expect(result.executions).toBeLessThanOrEqual(5000);
+    expect(execute(result.trace, BUGGY).result).toMatchObject({
+      passed: false,
+      signature: "ACKED_KEY_LOST",
+    });
+  });
+
+  it("removes redundant crash decisions while retaining the failure", () => {
+    const result = shrink(failingAfterCompletedPut, BUGGY, "ACKED_KEY_LOST");
+
+    expect(result.trace.crashDecisions).toEqual([]);
+    expect(execute(result.trace, BUGGY).result).toMatchObject({
+      passed: false,
+      signature: "ACKED_KEY_LOST",
+    });
+  });
+
+  it("uses its only allowed execution to confirm the requested failure", () => {
+    const result = shrink(failingAfterCompletedPut, BUGGY, "ACKED_KEY_LOST", 1);
+
+    expect(result.executions).toBe(1);
+    expect(result.executions).toBeLessThanOrEqual(1);
+    expect(execute(result.trace, BUGGY).result).toMatchObject({
+      passed: false,
+      signature: "ACKED_KEY_LOST",
     });
   });
 

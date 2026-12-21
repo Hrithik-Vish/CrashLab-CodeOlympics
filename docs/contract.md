@@ -1,8 +1,8 @@
 # CrashLab Contract
 
-**Contract version:** 1.3.0
-**Last updated:** 2026-12-18
-**Status:** Version 1.2.1 was approved by both owners; the D-025 through D-027 amendments were approved by the user, with co-owner acknowledgement pending.
+**Contract version:** 1.4.0
+**Last updated:** 2026-12-21
+**Status:** Version 1.4.0 was approved by the user; the co-owner confirmed D-028 through WhatsApp.
 
 ---
 
@@ -111,21 +111,31 @@ Who owns which half: Hrithik owns Half 2; the teammate owns Half 1 (D-014). Deta
 | Runtime | Node.js **24 LTS** recommended, **minimum 22.12** (needed for `zlib.crc32`). `package.json` `engines` MUST say `"node": ">=22.12"`. |
 | Module format | ESM (`"type": "module"`), `moduleResolution: "NodeNext"`; relative imports MUST include the `.js` extension (e.g. `import { x } from "./types.js"`). |
 | Run TS | `tsx` (e.g. `npx tsx src/cli.ts --demo`). No build step required. |
-| Tests | `vitest` |
+| Tests | `vitest`; coverage with `@vitest/coverage-v8` |
+| Mutation testing | `@stryker-mutator/core` and `@stryker-mutator/vitest-runner` |
 | Property-based tests | `fast-check` (dev dependency). Used ONLY under `test/`; MUST NOT be imported from `src/`. It does NOT replace the custom shrinker in `src/shrink.ts`. |
 | CLI parsing | `commander` |
 | Terminal colors | `picocolors` |
 | Lint and format | `@biomejs/biome` (dev dependency), configured in `biome.json`: 2-space indent, double quotes, semicolons, `noExplicitAny` and `noDefaultExport` as errors. |
-| Checks | `package.json` scripts: `lint` (`biome check .`), `typecheck` (`tsc --noEmit`), `test` (`vitest run`), and `check` which runs all three in that order. |
+| Checks | `package.json` scripts: `lint` (`biome check .`), `typecheck` (`tsc --noEmit`), `test` (`vitest run`), `coverage`, `mutation`, `verify`, and `check` which runs typecheck, lint, and test. |
 | Line endings | LF in the repository and in every checkout, on Windows and Linux (`.gitattributes`; `biome.json` `lineEnding: "lf"`). |
 | CI | GitHub Actions workflow `.github/workflows/crashlab-ci.yml` runs `npm run check` on every push and pull request, on Node 24. |
 | CRC32 | `import { crc32 } from "node:zlib"` (built in) |
 | Random | `mulberry32` from `src/prng.ts` (section 10). |
 | Package manager | npm; `package-lock.json` MUST be committed. |
+| Tooling versions | Pin `@vitest/coverage-v8` to `2.1.9` (matching locked Vitest); pin `@stryker-mutator/core` and `@stryker-mutator/vitest-runner` to `10.2.0`. |
 | Forbidden dependencies | Any library not listed above, unless added through a contract change (section 0.4). |
 | Forbidden inside the simulation | `Math.random()`, `Date.now()`, `new Date()`, `performance.now()`, `node:fs`, `process.env`, network. (Timing is allowed ONLY in `stats.ts` and `cli.ts`.) |
 | Style | 2-space indent, double quotes, semicolons, no `any`, no default exports (enforced by Biome). |
 | File names | lowercase, kebab-case (`wal-format.ts`). |
+
+### 5.2 Reproducible verification reports
+
+- `npm run coverage` reports line and branch coverage for `src/` and `server/`.
+- `npm run mutation` runs Stryker against `src/`, reports the mutation score, and lists surviving mutants. Meaningful survivors MUST be covered by tests; source files MUST NOT be excluded to increase the score.
+- `npm run verify` runs `scripts/verify.ts` and writes `docs/RESULTS.md`. It reports: fixed-store failures in 100,000 seeded traces; exhaustive fixed-store case and failure counts for seeds 1-1000 with up to 6 ops; each bug's failure rate over 10,000 seeds, first failing seed, and minimized op count; and whether full event logs match across two runs of the same 1,000 seeds.
+- `docs/RESULTS.md` MUST include the command, Node version, and commit hash for each run. Timings MUST be kept separate from deterministic results.
+- README measurements MUST be sourced from `docs/RESULTS.md`. Describe passing searches as "no failures found in N cases"; do not claim they prove correctness.
 
 ### 5.1 Folder layout (fixed)
 
@@ -700,6 +710,7 @@ Simple disk model only (append-only files, three file names, no directories, no 
 | D-025 | 2026-12-18 | User | Add exhaustive crash enumeration for traces of 1-4 ops: test every disk-op boundary and every legal pending-operation choice; expose it through `enumerateCrashes` and `--exhaustive --fixed --seed --ops`. | Half 2 |
 | D-026 | 2026-12-18 | User | Correct D-025's version increment to MINOR (1.3.0); extend exhaustive generated traces to a maximum of 6 ops for more checkpoint coverage; register `src/story.ts` and `demo/trace-viewer.html` in the layout. Co-owner acknowledgement is pending. | Half 2 |
 | D-027 | 2026-12-18 | User | Amend D-011 narrowly: the zero-dependency static viewer for the existing TraceFile is in scope; richer UI work remains out of scope. | Half 2 |
+| D-028 | 2026-12-21 | User and co-owner | Add pinned coverage and mutation-testing dev dependencies and reproducible verification scripts/reports (sections 5.2 and 17); co-owner acknowledgement was confirmed through WhatsApp. | all |
 
 ### Open questions (do NOT guess; resolve and log)
 
@@ -708,3 +719,7 @@ Simple disk model only (append-only files, three file names, no directories, no 
 | O-001 | Which teammate owns Half 1 and which owns Half 2? | resolved by D-014, confirmed in D-018 |
 | O-002 | Repo name and GitHub owner. | resolved by D-015 |
 | O-003 | Are D-009 and D-010 (drafted by the assistant) approved by both teammates? | resolved, approved by both (D-018) |
+
+## 17. Reproducible verification
+
+The measurements and commands defined in section 5.2 are part of the project workflow. Coverage and mutation reports are generated on demand; `npm run verify` writes the deterministic results to `docs/RESULTS.md`. Tool dependencies are dev-only and do not change runtime behavior.

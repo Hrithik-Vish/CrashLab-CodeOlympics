@@ -11,13 +11,19 @@
   },
   "scripts": {
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "mutation": "stryker run --concurrency 4",
+    "verify": "tsx scripts/verify.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "check": "npm run typecheck && npm run typecheck --prefix web && npm run lint && npm run test"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/node": "^22.10.0",
+    "@vitest/coverage-v8": "2.1.9",
     "fast-check": "^4.11.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
