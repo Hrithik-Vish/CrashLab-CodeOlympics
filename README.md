@@ -30,11 +30,11 @@ The demo writes a `TraceFile` to `out/trace.json`. Open the web app (below) and 
 
 `--exhaustive --fixed --seed <n> --ops <1-6>` checks every crash boundary and every legal pending-operation outcome for the generated small trace, including checkpoint paths. A pass means no failures were found in those enumerated cases; it is not proof that the store is correct. The CLI also supports `--bug`, `--seed`, `--seeds`, `--ops`, `--out`, `--stats`, `--full`, and `--fixed`.
 
-The generator's default `mixed` mode chooses between compatible v1 traces and randomized v2 multi-cycle traces. Statistics force separate v1 and v2 cohorts with the same seed range, so v1 failure rates remain comparable across versions. V2 generation randomizes operations, cycles, workload crashes, torn lengths, and recovery interruptions.
+The generator's default `mixed` mode chooses between compatible v1 traces and randomized v2 multi-cycle traces. Statistics force separate v1 and v2 cohorts with the same seed range, so v1 failure rates remain comparable across versions. V2 generation randomizes operations, cycles, workload crashes, torn lengths, and recovery interruptions. Recovery crash plans are reachable under the fixed store: when plans need a WAL repair path, the generator creates a torn tail and places the recovery crashes at reachable boundaries.
 
 ## Web app
 
-`web/` is a Vite + React app and `server/` is a small Node server that runs the same search, shrink and replay code as the CLI. Screens: Run (search for a failure), Replay (step through a crash byte by byte), Shrink, Stats and Compare (same trace with and without the bug).
+`web/` is a Vite + React app and `server/` is a small Node server that runs the same search, shrink and replay code as the CLI. Screens: Run (search for a failure), Replay (step through a crash byte by byte), Shrink, Stats and Compare (same trace with and without the bug). Server replay, shrink, and compare endpoints accept both v1 and v2 traces, including v2 recovery interruptions.
 
 Replay reads a selected `trace.json` locally; that file is not uploaded just by loading or replaying it. Shrink and Compare send the current trace to the CrashLab server when those actions are run.
 Shrink and Compare operate on the trace currently open in Replay.
@@ -79,7 +79,7 @@ The report includes the first v2 `noWalTailRepair` failure and its minimized tra
 
 ## Known limitations
 
-- The fake disk is a simple append-only model with three file names. It has no directories, bit rot, or metadata semantics beyond `rename`.
+- The fake disk is a simple append-only model with four file names. It has no directories, bit rot, or metadata semantics beyond `rename`.
 - The model is single-threaded. V1 retains one crash per run; v2 supports multiple workload crash cycles and planned recovery interruptions.
 - Crash points and torn writes are limited to those represented by the model.
 - Compare's two runs crash before the same disk operation number, which may be a different logical step when a bug changes operation order.

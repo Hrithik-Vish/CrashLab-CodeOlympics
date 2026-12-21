@@ -1,8 +1,8 @@
 # CrashLab Contract
 
-**Contract version:** 1.6.0
+**Contract version:** 1.7.0
 **Last updated:** 2026-12-21
-**Status:** Version 1.6.0 was approved by the user; co-owner acknowledgement was confirmed via WhatsApp.
+**Status:** Version 1.7.0 was approved by the user; co-owner acknowledgement was confirmed directly.
 
 ---
 
@@ -379,7 +379,9 @@ export function generateTrace(seed: number, config?: Partial<GenConfig>): Trace;
 
 V1 mode reproduces the pre-v1.6.0 generator output for the same seed and generation settings. Mixed mode selects v2 with probability 1/2 using the first `mulberry32` draw; if `maxOps < 2`, mixed mode selects v1. Forced modes do not consume a version-selection draw.
 
-For v2 generation, choose an integer total-op count uniformly from `max(2, ceil(maxOps / 2))` through `maxOps`. Choose 2 through `min(6, total-op count)` cycles uniformly, assign one op to each cycle, then distribute remaining ops by uniform random selection of a cycle. Each op is a checkpoint with probability `checkpointProbability`; otherwise it is a put with a uniformly selected key in `k0` through `k7` and a trace-wide increasing value. Each cycle's workload crash boundary is chosen uniformly from 0 through the maximum disk-op count for that cycle (2 per put, 7 per checkpoint). Each cycle receives 0 through 3 recovery-crash plans uniformly; each plan's boundary is chosen uniformly from 0 through 5. Workload and recovery crash-decision arrays have a uniformly chosen length from 0 through 8. Each decision uniformly selects `all`, `none`, or `torn`; a torn length is uniformly selected from 1 through 20 bytes. A recovery boundary may be unreachable for the actual recovery disk ops; section 8.2.1 defines its behavior.
+For v2 generation, choose an integer total-op count uniformly from `max(2, ceil(maxOps / 2))` through `maxOps`. Choose 2 through `min(6, total-op count)` cycles uniformly, assign one op to each cycle, then distribute remaining ops by uniform random selection of a cycle. Each op is a checkpoint with probability `checkpointProbability`; otherwise it is a put with a uniformly selected key in `k0` through `k7` and a trace-wide increasing value. Each cycle receives 0 through 3 recovery-crash plans uniformly. If a cycle has at least one recovery-crash plan and at least one put, choose one of its puts uniformly and place the workload crash immediately before that put's `fsync`, after its WAL write. Force workload crash decision 0 to `torn` with a torn length uniformly selected from 1 through 20 bytes, creating a repair path under the fixed store. While repair remains pending, choose each recovery-crash boundary uniformly from 0 through 5. At boundary 4, force recovery crash decision 0 to `none` so the pending rename is discarded and the torn WAL remains for a later recovery attempt. After boundary 5 completes repair, set all remaining recovery-crash boundaries in that cycle to 0, the end boundary of the next zero-disk-op recovery. If a cycle has recovery-crash plans but no put, set all their boundaries to 0, which is reached at the end of recovery with no repair operations. In all other cycles, choose the workload crash boundary uniformly from 0 through the maximum disk-op count for that cycle (2 per put, 7 per checkpoint).
+
+Workload and recovery crash-decision arrays are initially assigned a uniformly chosen length from 0 through 8. Each unconstrained decision uniformly selects `all`, `none`, or `torn`; a torn length is uniformly selected from 1 through 20 bytes. A forced decision at index 0 extends an empty array to length 1. Recovery crash plans generated this way MUST be reachable under the fixed store. Hand-written traces may still contain unreachable plans; section 8.2.1 defines their behavior.
 
 // src/runner.ts
 export interface FailureFound { seed: number; trace: Trace; output: ExecuteOutput; }
@@ -577,7 +579,7 @@ export function mulberry32(seed: number): () => number {
 }
 ```
 
-- Generator defaults: keys `"k0"`..`"k7"`; values `"v" + counter` (unique per trace); 10% checkpoints. In `"mixed"` mode, the version is selected pseudorandomly with `mulberry32`; `"v1"` mode MUST reproduce the pre-v1.6.0 generator's v1 trace for the same seed/config, and `"v2"` mode MUST always return v2. A v2 trace has a seeded-random number of cycles (2-6, bounded by `maxOps`) and seeded-random valid operations. Each cycle's workload crash point is selected from the disk-op boundaries through the maximum disk ops for its operations (2 per put, 7 per checkpoint). Crash decisions use seeded-random `all`/`none`/`torn` outcomes and torn lengths in `[1, 20]`. Each cycle may have a seeded-random number of recovery-crash plans; each planned boundary is selected uniformly from `[0, 5]`, with seeded-random crash decisions. Unreached plans follow section 8.2.1. Randomness MUST be from `mulberry32`; seed-specific hand-targeted trace overrides MUST NOT be used. The generator MUST produce cases capable of exposing a torn WAL tail followed by a later acknowledged put.
+- Generator defaults: keys `"k0"`..`"k7"`; values `"v" + counter` (unique per trace); 10% checkpoints. In `"mixed"` mode, the version is selected pseudorandomly with `mulberry32`; `"v1"` mode MUST reproduce the pre-v1.6.0 generator's v1 trace for the same seed/config, and `"v2"` mode MUST always return v2. A v2 trace has a seeded-random number of cycles (2-6, bounded by `maxOps`) and seeded-random valid operations. V2 workload and recovery crash placement, including the conditional repair path needed for reachable recovery plans, is specified in section 8.3. Crash decisions use seeded-random `all`/`none`/`torn` outcomes and torn lengths in `[1, 20]`, subject to section 8.3's forced entries. Each cycle may have a seeded-random number of recovery-crash plans. Generated recovery-crash plans MUST be reachable under the fixed store; hand-written unreachable plans follow section 8.2.1. Randomness MUST be from `mulberry32`; seed-specific hand-targeted trace overrides MUST NOT be used. The generator MUST produce cases capable of exposing a torn WAL tail followed by a later acknowledged put.
 - Tuning goal (not binding): bug `ackBeforeFsync` should fail on about 10 to 30 percent of seeds; bugs 3 to 5 may be rarer.
 
 ---
@@ -794,7 +796,7 @@ Other output text (banners, colors) is free-form and NOT part of the contract.
 
 **Half 2 MUST have tests proving:**
 
-1. `generateTrace(seed)` is deterministic and always satisfies section 7; v2 traces exercise multiple crash/recovery cycles and include randomized recovery-crash plans whose unreachable entries are ignored as specified in section 8.2.1. Tests cover each boundary 0 through 5 and verify planned-versus-fired accounting.
+1. `generateTrace(seed)` is deterministic and always satisfies section 7; v2 traces exercise multiple crash/recovery cycles and include randomized recovery-crash plans that are reachable under the fixed store. Tests cover each boundary 0 through 5, verify every generated plan fires under the fixed store, and verify planned-versus-fired accounting. Hand-written unreachable plans remain covered under section 8.2.1.
 2. `shrink` against the real `execute`: the result still fails with the same signature, has `<=` the original ops, and terminates within `maxExecutions`.
 3. `findFailure` with all flags false finds nothing over 2000 seeds (after Checkpoint 1).
 4. V1 and v2 statistics use separate forced-version cohorts; the v1 counts remain comparable to the pre-v1.6.0 results.
@@ -865,6 +867,7 @@ Simple disk model only (append-only files, four file names, no directories, no b
 | D-028 | 2026-12-21 | User and co-owner | Add pinned coverage and mutation-testing dev dependencies and reproducible verification scripts/reports (sections 5.2 and 17); co-owner acknowledgement was confirmed through WhatsApp. | all |
 | D-029 | 2026-12-21 | User | Add v2 traces for multiple crash/recovery cycles and recovery interruptions; repair invalid WAL tails copy-on-write through `wal.tmp`; preserve valid WAL prefix; add `noWalTailRepair`; check state continuity after each recovery; preserve v1 trace semantics and saved TraceFile display with the explicit event-log compatibility rules in sections 8, 9.7-9.8, and 11.1. | Half 1, Half 2 |
 | D-030 | 2026-12-21 | User and co-owner | Unreached v2 recovery-crash plans do not fire and suppress later plans for that cycle; random v2 generation replaces seed-targeted traces; v1/v2 stats are separate; report planned and fired recovery crashes by boundary; shrink away non-firing plans; add a v1 golden event-log fixture from commit `4418e383`; upgrade stats schema and web consumer to version 2. | Half 1, Half 2, UI |
+| D-031 | 2026-12-21 | User and co-owner | Generated v2 recovery-crash plans must be reachable under the fixed store. When plans are present in a cycle with a put, the generator creates a torn-WAL repair path, chooses recovery boundaries uniformly from 0 through 5 while repair is pending, preserves the tail at boundary 4, and uses boundary 0 after repair completes; plans in cycles without puts use boundary 0. This supersedes the earlier generated-boundary sampling details in sections 8.3 and 10; manually supplied unreachable plans retain section 8.2.1 behavior. | Half 2 |
 
 ### Open questions (do NOT guess; resolve and log)
 

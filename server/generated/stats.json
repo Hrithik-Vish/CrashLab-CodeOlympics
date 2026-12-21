@@ -1,73 +1,523 @@
 {
-  "statsVersion": 1,
+  "statsVersion": 2,
   "full": true,
-  "seeds": 10000,
   "maxOps": 200,
-  "bugs": [
-    {
-      "bug": "ackBeforeFsync",
-      "failingSeeds": 2653,
-      "failureRate": 0.2653,
-      "firstFailingSeed": 2,
-      "seedsToFirstFailure": 3,
-      "signature": "STALE_VALUE",
-      "originalOps": 174,
-      "minimalOps": 2,
-      "shrinkRatio": 87,
-      "shrinkExecutions": 40,
-      "wallTimeMs": 6471
+  "versions": {
+    "v1": {
+      "seeds": 10000,
+      "bugs": [
+        {
+          "bug": "ackBeforeFsync",
+          "failingSeeds": 2653,
+          "failureRate": 0.2653,
+          "firstFailingSeed": 2,
+          "seedsToFirstFailure": 3,
+          "signature": "STALE_VALUE",
+          "originalOps": 174,
+          "minimalOps": 2,
+          "minimalTrace": {
+            "traceVersion": 1,
+            "seed": null,
+            "ops": [
+              {
+                "type": "put",
+                "key": "k0",
+                "value": "v"
+              },
+              {
+                "type": "put",
+                "key": "k0",
+                "value": "v111"
+              }
+            ],
+            "crashBeforeDiskOp": 3,
+            "crashDecisions": []
+          },
+          "shrinkRatio": 87,
+          "shrinkExecutions": 40,
+          "wallTimeMs": 6615
+        },
+        {
+          "bug": "noCrcCheck",
+          "failingSeeds": 2394,
+          "failureRate": 0.2394,
+          "firstFailingSeed": 2,
+          "seedsToFirstFailure": 3,
+          "signature": "PHANTOM_KEY",
+          "originalOps": 174,
+          "minimalOps": 1,
+          "minimalTrace": {
+            "traceVersion": 1,
+            "seed": null,
+            "ops": [
+              {
+                "type": "put",
+                "key": "k0",
+                "value": "v"
+              }
+            ],
+            "crashBeforeDiskOp": 1,
+            "crashDecisions": [
+              {
+                "keep": "torn",
+                "tornBytes": 1
+              }
+            ]
+          },
+          "shrinkRatio": 174,
+          "shrinkExecutions": 28,
+          "wallTimeMs": 6234
+        },
+        {
+          "bug": "truncateBeforeSnapshotDurable",
+          "failingSeeds": 2240,
+          "failureRate": 0.224,
+          "firstFailingSeed": 1,
+          "seedsToFirstFailure": 2,
+          "signature": "STALE_VALUE",
+          "originalOps": 163,
+          "minimalOps": 4,
+          "minimalTrace": {
+            "traceVersion": 1,
+            "seed": null,
+            "ops": [
+              {
+                "type": "put",
+                "key": "k0",
+                "value": "v"
+              },
+              {
+                "type": "checkpoint"
+              },
+              {
+                "type": "put",
+                "key": "k0",
+                "value": "v20"
+              },
+              {
+                "type": "checkpoint"
+              }
+            ],
+            "crashBeforeDiskOp": 13,
+            "crashDecisions": []
+          },
+          "shrinkRatio": 40.75,
+          "shrinkExecutions": 72,
+          "wallTimeMs": 6061
+        },
+        {
+          "bug": "noDirFsyncAfterRename",
+          "failingSeeds": 1348,
+          "failureRate": 0.1348,
+          "firstFailingSeed": 2,
+          "seedsToFirstFailure": 3,
+          "signature": "ACKED_KEY_LOST",
+          "originalOps": 174,
+          "minimalOps": 2,
+          "minimalTrace": {
+            "traceVersion": 1,
+            "seed": null,
+            "ops": [
+              {
+                "type": "put",
+                "key": "k0",
+                "value": "v"
+              },
+              {
+                "type": "checkpoint"
+              }
+            ],
+            "crashBeforeDiskOp": 8,
+            "crashDecisions": []
+          },
+          "shrinkRatio": 87,
+          "shrinkExecutions": 26,
+          "wallTimeMs": 6053
+        },
+        {
+          "bug": "snapshotInPlace",
+          "failingSeeds": 405,
+          "failureRate": 0.0405,
+          "firstFailingSeed": 2,
+          "seedsToFirstFailure": 3,
+          "signature": "RECOVERY_CRASHED",
+          "originalOps": 174,
+          "minimalOps": 2,
+          "minimalTrace": {
+            "traceVersion": 1,
+            "seed": null,
+            "ops": [
+              {
+                "type": "put",
+                "key": "k0",
+                "value": "v"
+              },
+              {
+                "type": "checkpoint"
+              }
+            ],
+            "crashBeforeDiskOp": 4,
+            "crashDecisions": [
+              {
+                "keep": "none"
+              },
+              {
+                "keep": "torn",
+                "tornBytes": 1
+              }
+            ]
+          },
+          "shrinkRatio": 87,
+          "shrinkExecutions": 32,
+          "wallTimeMs": 6136
+        },
+        {
+          "bug": "noWalTailRepair",
+          "failingSeeds": 0,
+          "failureRate": 0,
+          "firstFailingSeed": null,
+          "seedsToFirstFailure": null,
+          "signature": null,
+          "originalOps": null,
+          "minimalOps": null,
+          "minimalTrace": null,
+          "shrinkRatio": null,
+          "shrinkExecutions": null,
+          "wallTimeMs": 5951
+        }
+      ]
     },
-    {
-      "bug": "noCrcCheck",
-      "failingSeeds": 2394,
-      "failureRate": 0.2394,
-      "firstFailingSeed": 2,
-      "seedsToFirstFailure": 3,
-      "signature": "PHANTOM_KEY",
-      "originalOps": 174,
-      "minimalOps": 1,
-      "shrinkRatio": 174,
-      "shrinkExecutions": 28,
-      "wallTimeMs": 6803
-    },
-    {
-      "bug": "truncateBeforeSnapshotDurable",
-      "failingSeeds": 2240,
-      "failureRate": 0.224,
-      "firstFailingSeed": 1,
-      "seedsToFirstFailure": 2,
-      "signature": "STALE_VALUE",
-      "originalOps": 163,
-      "minimalOps": 4,
-      "shrinkRatio": 40.75,
-      "shrinkExecutions": 72,
-      "wallTimeMs": 6337
-    },
-    {
-      "bug": "noDirFsyncAfterRename",
-      "failingSeeds": 1348,
-      "failureRate": 0.1348,
-      "firstFailingSeed": 2,
-      "seedsToFirstFailure": 3,
-      "signature": "ACKED_KEY_LOST",
-      "originalOps": 174,
-      "minimalOps": 2,
-      "shrinkRatio": 87,
-      "shrinkExecutions": 26,
-      "wallTimeMs": 6414
-    },
-    {
-      "bug": "snapshotInPlace",
-      "failingSeeds": 405,
-      "failureRate": 0.0405,
-      "firstFailingSeed": 2,
-      "seedsToFirstFailure": 3,
-      "signature": "RECOVERY_CRASHED",
-      "originalOps": 174,
-      "minimalOps": 2,
-      "shrinkRatio": 87,
-      "shrinkExecutions": 32,
-      "wallTimeMs": 6380
+    "v2": {
+      "seeds": 10000,
+      "bugs": [
+        {
+          "bug": "ackBeforeFsync",
+          "failingSeeds": 9917,
+          "failureRate": 0.9917,
+          "firstFailingSeed": 0,
+          "seedsToFirstFailure": 1,
+          "signature": "STALE_VALUE",
+          "originalOps": 126,
+          "minimalOps": 2,
+          "minimalTrace": {
+            "traceVersion": 2,
+            "seed": null,
+            "cycles": [
+              {
+                "ops": [
+                  {
+                    "type": "put",
+                    "key": "k0",
+                    "value": "v"
+                  },
+                  {
+                    "type": "put",
+                    "key": "k0",
+                    "value": "v86"
+                  }
+                ],
+                "crashBeforeDiskOp": 3,
+                "crashDecisions": [],
+                "recoveryCrashes": []
+              }
+            ]
+          },
+          "shrinkRatio": 63,
+          "shrinkExecutions": 35,
+          "wallTimeMs": 6524
+        },
+        {
+          "bug": "noCrcCheck",
+          "failingSeeds": 9880,
+          "failureRate": 0.988,
+          "firstFailingSeed": 0,
+          "seedsToFirstFailure": 1,
+          "signature": "PHANTOM_KEY",
+          "originalOps": 126,
+          "minimalOps": 1,
+          "minimalTrace": {
+            "traceVersion": 2,
+            "seed": null,
+            "cycles": [
+              {
+                "ops": [
+                  {
+                    "type": "put",
+                    "key": "k0",
+                    "value": "v"
+                  }
+                ],
+                "crashBeforeDiskOp": 1,
+                "crashDecisions": [
+                  {
+                    "keep": "torn",
+                    "tornBytes": 1
+                  }
+                ],
+                "recoveryCrashes": []
+              }
+            ]
+          },
+          "shrinkRatio": 126,
+          "shrinkExecutions": 25,
+          "wallTimeMs": 4970
+        },
+        {
+          "bug": "truncateBeforeSnapshotDurable",
+          "failingSeeds": 1640,
+          "failureRate": 0.164,
+          "firstFailingSeed": 7,
+          "seedsToFirstFailure": 8,
+          "signature": "ACKED_KEY_LOST",
+          "originalOps": 101,
+          "minimalOps": 2,
+          "minimalTrace": {
+            "traceVersion": 2,
+            "seed": null,
+            "cycles": [
+              {
+                "ops": [
+                  {
+                    "type": "put",
+                    "key": "k0",
+                    "value": "v"
+                  },
+                  {
+                    "type": "checkpoint"
+                  }
+                ],
+                "crashBeforeDiskOp": 4,
+                "crashDecisions": [],
+                "recoveryCrashes": []
+              }
+            ]
+          },
+          "shrinkRatio": 50.5,
+          "shrinkExecutions": 31,
+          "wallTimeMs": 6680
+        },
+        {
+          "bug": "noDirFsyncAfterRename",
+          "failingSeeds": 8545,
+          "failureRate": 0.8545,
+          "firstFailingSeed": 0,
+          "seedsToFirstFailure": 1,
+          "signature": "ACKED_KEY_LOST",
+          "originalOps": 126,
+          "minimalOps": 2,
+          "minimalTrace": {
+            "traceVersion": 2,
+            "seed": null,
+            "cycles": [
+              {
+                "ops": [
+                  {
+                    "type": "put",
+                    "key": "k0",
+                    "value": "v"
+                  },
+                  {
+                    "type": "checkpoint"
+                  }
+                ],
+                "crashBeforeDiskOp": 8,
+                "crashDecisions": [],
+                "recoveryCrashes": []
+              }
+            ]
+          },
+          "shrinkRatio": 63,
+          "shrinkExecutions": 23,
+          "wallTimeMs": 5454
+        },
+        {
+          "bug": "snapshotInPlace",
+          "failingSeeds": 342,
+          "failureRate": 0.0342,
+          "firstFailingSeed": 29,
+          "seedsToFirstFailure": 30,
+          "signature": "RECOVERY_CRASHED",
+          "originalOps": 121,
+          "minimalOps": 1,
+          "minimalTrace": {
+            "traceVersion": 2,
+            "seed": null,
+            "cycles": [
+              {
+                "ops": [
+                  {
+                    "type": "checkpoint"
+                  }
+                ],
+                "crashBeforeDiskOp": 1,
+                "crashDecisions": [
+                  {
+                    "keep": "all"
+                  }
+                ],
+                "recoveryCrashes": []
+              }
+            ]
+          },
+          "shrinkRatio": 121,
+          "shrinkExecutions": 40,
+          "wallTimeMs": 6186
+        },
+        {
+          "bug": "noWalTailRepair",
+          "failingSeeds": 4482,
+          "failureRate": 0.4482,
+          "firstFailingSeed": 5,
+          "seedsToFirstFailure": 6,
+          "signature": "STALE_VALUE",
+          "originalOps": 169,
+          "minimalOps": 3,
+          "minimalTrace": {
+            "traceVersion": 2,
+            "seed": null,
+            "cycles": [
+              {
+                "ops": [
+                  {
+                    "type": "put",
+                    "key": "k6",
+                    "value": "v"
+                  },
+                  {
+                    "type": "put",
+                    "key": "k0",
+                    "value": "v"
+                  }
+                ],
+                "crashBeforeDiskOp": 3,
+                "crashDecisions": [
+                  {
+                    "keep": "torn",
+                    "tornBytes": 1
+                  }
+                ],
+                "recoveryCrashes": []
+              },
+              {
+                "ops": [
+                  {
+                    "type": "put",
+                    "key": "k6",
+                    "value": "v126"
+                  }
+                ],
+                "crashBeforeDiskOp": 2,
+                "crashDecisions": [],
+                "recoveryCrashes": []
+              }
+            ]
+          },
+          "shrinkRatio": 56.333333333333336,
+          "shrinkExecutions": 82,
+          "wallTimeMs": 4766
+        }
+      ]
     }
-  ]
+  },
+  "v2Coverage": {
+    "tracesWithPlannedRecoveryCrash": 9844,
+    "tracesWithFiredRecoveryCrash": {
+      "fixed": 9844,
+      "ackBeforeFsync": 9844,
+      "noCrcCheck": 4061,
+      "truncateBeforeSnapshotDurable": 9844,
+      "noDirFsyncAfterRename": 7357,
+      "snapshotInPlace": 9309,
+      "noWalTailRepair": 4061
+    },
+    "tracesReachingWalRepair": {
+      "fixed": 9880,
+      "ackBeforeFsync": 9880,
+      "noCrcCheck": 0,
+      "truncateBeforeSnapshotDurable": 9880,
+      "noDirFsyncAfterRename": 6413,
+      "snapshotInPlace": 9251,
+      "noWalTailRepair": 0
+    },
+    "recoveryCrashesByBoundary": [
+      {
+        "boundary": 0,
+        "planned": 15526,
+        "firedByMode": {
+          "fixed": 15526,
+          "ackBeforeFsync": 15526,
+          "noCrcCheck": 5623,
+          "truncateBeforeSnapshotDurable": 15526,
+          "noDirFsyncAfterRename": 8875,
+          "snapshotInPlace": 13068,
+          "noWalTailRepair": 5623
+        }
+      },
+      {
+        "boundary": 1,
+        "planned": 9038,
+        "firedByMode": {
+          "fixed": 9038,
+          "ackBeforeFsync": 9038,
+          "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 9038,
+          "noDirFsyncAfterRename": 3001,
+          "snapshotInPlace": 6955,
+          "noWalTailRepair": 0
+        }
+      },
+      {
+        "boundary": 2,
+        "planned": 8626,
+        "firedByMode": {
+          "fixed": 8626,
+          "ackBeforeFsync": 8626,
+          "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 8626,
+          "noDirFsyncAfterRename": 2799,
+          "snapshotInPlace": 6563,
+          "noWalTailRepair": 0
+        }
+      },
+      {
+        "boundary": 3,
+        "planned": 8966,
+        "firedByMode": {
+          "fixed": 8966,
+          "ackBeforeFsync": 8966,
+          "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 8966,
+          "noDirFsyncAfterRename": 2991,
+          "snapshotInPlace": 6880,
+          "noWalTailRepair": 0
+        }
+      },
+      {
+        "boundary": 4,
+        "planned": 8992,
+        "firedByMode": {
+          "fixed": 8992,
+          "ackBeforeFsync": 8992,
+          "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 8992,
+          "noDirFsyncAfterRename": 2981,
+          "snapshotInPlace": 6929,
+          "noWalTailRepair": 0
+        }
+      },
+      {
+        "boundary": 5,
+        "planned": 8899,
+        "firedByMode": {
+          "fixed": 8899,
+          "ackBeforeFsync": 8899,
+          "noCrcCheck": 0,
+          "truncateBeforeSnapshotDurable": 8899,
+          "noDirFsyncAfterRename": 2993,
+          "snapshotInPlace": 6767,
+          "noWalTailRepair": 0
+        }
+      }
+    ]
+  }
 }
