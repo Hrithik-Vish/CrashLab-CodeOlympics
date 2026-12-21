@@ -127,9 +127,39 @@ First failing seed: 5
 <!-- MANUAL RESULTS START -->
 ## Mutation testing status
 
-These are the last completed mutation results available; they predate current code commit `080a53d`. The full run for the current revision was cancelled at the user's request, and its partial results are discarded. No current-revision full mutation score is claimed.
+The newest supplied Stryker output reports a full run, but does not identify its exact command, Node version, commit, or worktree status. Treat it as an unattributed result, not a score for current `main`.
 
-### Last completed recorded run
+### Latest supplied full-run output
+
+- Captured: 2026-12-21
+- Command: not included in the captured output
+- Node / commit / worktree: not recorded
+- Duration: 62m10s
+- Mutants: 3,339
+- Mutation score: 74.87% total (77.78% covered)
+- Killed: 2,201
+- Survived: 714
+- Timeout: 299
+- No coverage: 125
+- Errors: 0
+
+| Source file | Total score | Covered score | Killed | Timeout | Survived | No coverage | Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `checker.ts` | 92.61% | 93.14% | 163 | 0 | 12 | 1 | 0 |
+| `cli.ts` | 53.47% | 55.29% | 146 | 16 | 131 | 10 | 0 |
+| `disk.ts` | 97.84% | 98.26% | 218 | 8 | 4 | 1 | 0 |
+| `execute.ts` | 77.52% | 83.45% | 410 | 59 | 93 | 43 | 0 |
+| `generator.ts` | 87.26% | 87.94% | 216 | 10 | 31 | 2 | 0 |
+| `kv.ts` | 97.40% | 97.40% | 75 | 0 | 2 | 0 | 0 |
+| `prng.ts` | 88.24% | 88.24% | 14 | 1 | 2 | 0 | 0 |
+| `recovery-crash-counts.ts` | 64.15% | 66.67% | 27 | 7 | 17 | 2 | 0 |
+| `runner.ts` | 85.32% | 91.18% | 90 | 3 | 9 | 7 | 0 |
+| `shrink.ts` | 64.01% | 65.81% | 384 | 178 | 292 | 24 | 0 |
+| `stats.ts` | 64.61% | 67.65% | 111 | 4 | 55 | 8 | 0 |
+| `story.ts` | 67.52% | 74.90% | 183 | 2 | 62 | 27 | 0 |
+| `wal-format.ts` | 97.77% | 97.77% | 164 | 11 | 4 | 0 | 0 |
+
+### Previous revision-identified full run
 
 - Command: `npm run mutation -- --concurrency 4`
 - Recorded: 2026-12-21
@@ -146,7 +176,7 @@ These are the last completed mutation results available; they predate current co
 
 ### Previously completed targeted runs
 
-These targeted scores are historical and are not a substitute for a clean full run on the current revision.
+These targeted scores are historical and are not a substitute for a revision-identified full run.
 
 | Source file | Mutation score | Covered score |
 |---|---:|---:|

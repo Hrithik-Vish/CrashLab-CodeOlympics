@@ -60,8 +60,7 @@ function SegmentView({
       <div className="seg-cap">{caption(segment, file, ops, kind)}</div>
       <div className="seg-cells">
         {shown.map((byte, index) => {
-          const isHeader =
-            (file === "wal" || file === "wal.tmp") && index < 8;
+          const isHeader = (file === "wal" || file === "wal.tmp") && index < 8;
           const isZero = torn && index >= (segment.tornAfter ?? 0);
           return (
             <span

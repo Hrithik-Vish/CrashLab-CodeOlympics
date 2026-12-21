@@ -28,7 +28,9 @@
       ".github/**",
       "web/node_modules/**",
       "web/dist/**",
-      "server/generated/**"
+      "server/generated/**",
+      "reports/**",
+      ".stryker-tmp/**"
     ]
   }
 }
