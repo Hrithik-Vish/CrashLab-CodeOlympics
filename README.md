@@ -128,7 +128,7 @@ Run `npm run verify` to regenerate [docs/RESULTS.md](docs/RESULTS.md). Latest re
 - **Fixed store (exhaustive):** no failures found in `106,873` enumerated crash/outcome cases (`v1` seeds `1–1000`, up to `6` ops).
 - **Determinism:** `1,000` full event-log comparisons matched (`0` mismatches).
 - **Bug detection (10,000 forced seeds per cohort):** `v1` found bugs 1–5 (`4.05%–26.53%`, `noWalTailRepair` `0.00%`); `v2` found all 6 bugs (`3.42%–99.17%`, `noWalTailRepair` `44.82%`, first failing seed `5`).
-- **Mutation testing (latest supplied report, provenance incomplete):** **`74.87%` total (`77.78%` covered)**; 2,201 killed, 714 survived, 299 timed out, 125 had no coverage, and 0 errors (62m10s). The captured output did not include the command, Node version, commit, or worktree status, so this is not claimed as a score for current `main`. The last revision-identified full run was `70.72%` total (`76.16%` covered) at commit `e20c534647b9d0d279fc8fce2a219ae6cfa13d10`.
+- **Mutation testing (current-`main` full run, user-confirmed):** **`74.87%` total (`77.78%` covered)**; 2,201 killed, 714 survived, 299 timed out, 125 had no coverage, and 0 errors (62m10s). The captured output did not include the command, Node version, exact commit SHA, or worktree status. The previous revision-identified full run was `70.72%` total (`76.16%` covered) at commit `e20c534647b9d0d279fc8fce2a219ae6cfa13d10`.
 
 These finite results are not proof of correctness. See [docs/RESULTS.md](docs/RESULTS.md) for the full tables and minimized traces.
 

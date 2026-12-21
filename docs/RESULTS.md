@@ -127,13 +127,14 @@ First failing seed: 5
 <!-- MANUAL RESULTS START -->
 ## Mutation testing status
 
-The newest supplied Stryker output reports a full run, but does not identify its exact command, Node version, commit, or worktree status. Treat it as an unattributed result, not a score for current `main`.
+The user confirmed that the full Stryker run below was performed on current `main`. The captured output does not identify its exact command, Node version, commit SHA, or worktree status, so those details are left unreported rather than inferred.
 
-### Latest supplied full-run output
+### Current-main full-run output (user-confirmed)
 
 - Captured: 2026-12-21
+- Target: current `main` (user-confirmed; exact commit SHA not captured)
 - Command: not included in the captured output
-- Node / commit / worktree: not recorded
+- Node / worktree: not recorded
 - Duration: 62m10s
 - Mutants: 3,339
 - Mutation score: 74.87% total (77.78% covered)
