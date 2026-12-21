@@ -1,8 +1,8 @@
 # CrashLab Contract
 
-**Contract version:** 1.7.0
+**Contract version:** 1.7.1
 **Last updated:** 2026-12-21
-**Status:** Version 1.7.0 was approved by the user; co-owner acknowledgement was confirmed directly.
+**Status:** Version 1.7.1 updates documentation drift (CI workflow path, folder layout, and fixture note) with no behavioral changes; co-owner acknowledgement pending for D-032.
 
 ---
 
@@ -91,7 +91,7 @@ seed -> generateTrace -> Trace --execute(trace, bugs)--> events + result
 
 - **Half 1, System Under Test:** `disk.ts`, `wal-format.ts`, `kv.ts`, `checker.ts`, `execute.ts`.
 - **Half 2, Test Machinery:** `prng.ts`, `generator.ts`, `runner.ts`, `shrink.ts`, `stats.ts`, `cli.ts`.
-- **Shared / contract-owned:** `src/types.ts`, `docs/*`, `package.json`, `tsconfig.json`, `vitest.config.ts`, `biome.json`, `.gitattributes`, `.github/workflows/crashlab-ci.yml`.
+- **Shared / contract-owned:** `src/types.ts`, `docs/*`, `package.json`, `tsconfig.json`, `vitest.config.ts`, `biome.json`, `.gitattributes`, `.github/workflows/ci.yml`.
 
 Half 2 MUST call Half 1 only through `execute()` (section 8). Half 1 MUST NOT import anything from Half 2's files.
 
@@ -118,7 +118,7 @@ Who owns which half: Hrithik owns Half 2; the teammate owns Half 1 (D-014). Deta
 | Lint and format | `@biomejs/biome` (dev dependency), configured in `biome.json`: 2-space indent, double quotes, semicolons, `noExplicitAny` and `noDefaultExport` as errors. |
 | Checks | `package.json` scripts: `lint` (`biome check .`), `typecheck` (`tsc --noEmit`), `test` (`vitest run`), `coverage`, `mutation`, `verify`, and `check` which runs typecheck, lint, and test. |
 | Line endings | LF in the repository and in every checkout, on Windows and Linux (`.gitattributes`; `biome.json` `lineEnding: "lf"`). |
-| CI | GitHub Actions workflow `.github/workflows/crashlab-ci.yml` runs `npm run check` on every push and pull request, on Node 24. |
+| CI | GitHub Actions workflow `.github/workflows/ci.yml` runs `npm run check` and `npm run build --prefix web` on every push and pull request, on Node 24. |
 | CRC32 | `import { crc32 } from "node:zlib"` (built in) |
 | Random | `mulberry32` from `src/prng.ts` (section 10). |
 | Package manager | npm; `package-lock.json` MUST be committed. |
@@ -140,37 +140,45 @@ Who owns which half: Hrithik owns Half 2; the teammate owns Half 1 (D-014). Deta
 
 ```
 CrashLab/                (repository root)
-  package.json  tsconfig.json  vitest.config.ts  biome.json  .gitattributes
-  .github/workflows/crashlab-ci.yml
+  package.json  tsconfig.json  vitest.config.ts  biome.json  stryker.config.json  .gitattributes
+  .github/workflows/ci.yml
   docs/
-    contract.md  work-distribution.md  AI_INSTRUCTIONS.md
+    contract.md  work-distribution.md  AI_INSTRUCTIONS.md  RESULTS.md
+    architecture.md  bugs-and-invariants.md  cli-and-api.md
+    testing-and-verification.md  web-and-deployment.md  audit.md
   src/
-    types.ts            shared, copy of section 7
-    disk.ts             Half 1
-    wal-format.ts       Half 1
-    kv.ts               Half 1
-    checker.ts          Half 1
-    execute.ts          Half 1
-    prng.ts             Half 2
-    generator.ts        Half 2
-    runner.ts           Half 2
-    shrink.ts           Half 2
-    stats.ts            Half 2
-    cli.ts              Half 2
-    story.ts            Half 2
+    types.ts                  shared, copy of section 7
+    disk.ts                   Half 1
+    wal-format.ts             Half 1
+    kv.ts                     Half 1
+    checker.ts                Half 1
+    execute.ts                Half 1
+    prng.ts                   Half 2
+    generator.ts              Half 2
+    runner.ts                 Half 2
+    shrink.ts                 Half 2
+    stats.ts                  Half 2
+    recovery-crash-counts.ts  Half 2
+    cli.ts                    Half 2
+    story.ts                  Half 2
+  server/
+    index.ts  worker.ts  precompute.ts  generated/stats.json
+  web/
+    package.json  tsconfig.json  vite.config.ts  index.html  src/  test/
   demo/
-    trace-viewer.html   Half 2
+    trace.json                bundled demo trace
   test/
-    half1/              Half 1 tests
-    half2/              Half 2 tests
-    helpers/            shared test helpers, e.g. fast-check arbitraries (owner: Half 2)
-    fixtures/           saved compatibility event logs
-  fixtures/             hand-written traces (Half 1), format in section 11.3
+    half1/                    Half 1 tests
+    half2/                    Half 2 tests
+    helpers/                  shared test helpers, e.g. fast-check arbitraries (owner: Half 2)
+    fixtures/                 saved compatibility event logs
+    server/                   HTTP API server tests
+  fixtures/                   hand-written traces for bugs 1-5 (Half 1), format in section 11.3
   scripts/
     verify.ts
     generate-v1-compat-baseline.ts
-  out/                  generated files (git-ignored)
-  README.md             shared
+  out/                        generated files (git-ignored)
+  README.md                   shared
 ```
 
 ---
@@ -786,7 +794,7 @@ Other output text (banners, colors) is free-form and NOT part of the contract.
 
 1. Disk: `fsync` makes only that file's pending writes/truncates durable; `fsyncDir` makes only renames durable; crash `none`/`all`/`torn` behave per 9.2 (including zero-filled torn tail and the `tornBytes` clamping rule).
 2. WAL and snapshot encode/decode round-trip; torn and CRC-damaged records stop replay.
-3. One fixture per bug flag (6 fixtures) that fails with that flag on and the expected signature, and passes with all flags off. (Bugs 4 and 5 are stretch; their fixtures are required only if those bugs are implemented.)
+3. One fixture per v1 bug flag (`fixtures/bug1`–`bug5`, 5 JSON fixtures) that fails with that flag on and the expected signature, and passes with all flags off. `noWalTailRepair` is covered by the v2 tests in `test/half1/wal-tail-recovery.test.ts` (item 6 & item 9).
 4. `execute` is deterministic (run twice, deep-equal) and does not mutate its input.
 5. Every checker rule 1 to 6 (section 9.8) fires on a hand-made scenario.
 6. WAL-tail repair is tested for every repair disk-op boundary, including torn temp writes; interrupted repair leaves a `wal.tmp` that is safely reused; no repair operations occur when the WAL has no invalid tail; no modeled crash point loses a complete valid WAL prefix.
@@ -868,6 +876,7 @@ Simple disk model only (append-only files, four file names, no directories, no b
 | D-029 | 2026-12-21 | User | Add v2 traces for multiple crash/recovery cycles and recovery interruptions; repair invalid WAL tails copy-on-write through `wal.tmp`; preserve valid WAL prefix; add `noWalTailRepair`; check state continuity after each recovery; preserve v1 trace semantics and saved TraceFile display with the explicit event-log compatibility rules in sections 8, 9.7-9.8, and 11.1. | Half 1, Half 2 |
 | D-030 | 2026-12-21 | User and co-owner | Unreached v2 recovery-crash plans do not fire and suppress later plans for that cycle; random v2 generation replaces seed-targeted traces; v1/v2 stats are separate; report planned and fired recovery crashes by boundary; shrink away non-firing plans; add a v1 golden event-log fixture from commit `4418e383`; upgrade stats schema and web consumer to version 2. | Half 1, Half 2, UI |
 | D-031 | 2026-12-21 | User and co-owner | Generated v2 recovery-crash plans must be reachable under the fixed store. When plans are present in a cycle with a put, the generator creates a torn-WAL repair path, chooses recovery boundaries uniformly from 0 through 5 while repair is pending, preserves the tail at boundary 4, and uses boundary 0 after repair completes; plans in cycles without puts use boundary 0. This supersedes the earlier generated-boundary sampling details in sections 8.3 and 10; manually supplied unreachable plans retain section 8.2.1 behavior. | Half 2 |
+| D-032 | 2026-12-21 | User | PATCH (1.7.1): reconcile doc drift with final repository layout — CI workflow path is `.github/workflows/ci.yml` (supersedes path in D-020), layout lists `server/`, `web/`, `src/recovery-crash-counts.ts`, `stryker.config.json`, `demo/trace.json`, and finalized `docs/*` instead of `demo/trace-viewer.html`, and section 13 item 3 reflects 5 JSON fixtures (`bug1`–`bug5`) plus `test/half1/wal-tail-recovery.test.ts` for `noWalTailRepair`. No behavior changes. Co-owner acknowledgement pending. | all |
 
 ### Open questions (do NOT guess; resolve and log)
 

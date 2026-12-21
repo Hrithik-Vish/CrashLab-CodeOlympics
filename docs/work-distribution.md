@@ -1,6 +1,8 @@
 # CrashLab Work Distribution
 
-**Applies to contract version:** 1.3.0
+> **Historical snapshot.** This document records the original 72-hour hackathon plan written for contract `v1.3.0`. Subsequent work (through contract `v1.7.1`) confirmed **Cold Lich** as Half 1 owner, added the 6th bug (`noWalTailRepair`), v2 multi-cycle/recovery-crash traces, copy-on-write WAL tail repair, coverage/mutation/verify tooling, the `server/` + `web/` app (replacing `demo/trace-viewer.html`), and moved CI to `.github/workflows/ci.yml`. For the current system, see [architecture.md](./architecture.md) and [contract.md](./contract.md).
+
+**Applies to contract version:** 1.3.0 (historical)
 **Repository:** https://github.com/Hrithik-Vish/CrashLab (private for now, public later)
 **Hackathon length:** 72 hours
 **Rule:** this file never overrides `docs/contract.md`. If they disagree, the contract wins. Change this file freely, but tell your teammate when you do.
