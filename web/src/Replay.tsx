@@ -8,11 +8,13 @@ import type {
   Trace,
   TraceFile,
 } from "../../src/types.js";
+import type { TraceOrigin } from "./app-state.js";
 import { deriveCrashedMidWorkload } from "./crashed.js";
 
 interface ReplayProps {
   traceFile: TraceFile | null;
   traceFileName: string | null;
+  origin: TraceOrigin | null;
   onTraceFileChange: (
     traceFile: TraceFile | null,
     fileName: string | null,
@@ -496,6 +498,7 @@ function ReplayTimeline({
 export default function Replay({
   traceFile,
   traceFileName,
+  origin,
   onTraceFileChange,
 }: ReplayProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -656,8 +659,15 @@ export default function Replay({
               <p className="eyebrow">BYTE-LEVEL INSPECTION</p>
               <h2>Recorded execution</h2>
             </div>
-            <span className="local-badge">
-              <span /> Loaded locally
+            <span className={`trace-origin-badge origin-${origin ?? "none"}`}>
+              {origin === "local" && <span />}
+              {origin === "search" && <span className="origin-marker" />}
+              {origin === "shrink" && <span className="origin-marker" />}
+              {origin === "local"
+                ? "Loaded locally"
+                : origin === "search"
+                  ? "Search result"
+                  : "Shrunk result"}
             </span>
           </div>
           {replayTrace !== null && (

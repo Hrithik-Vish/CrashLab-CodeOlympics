@@ -1,0 +1,204 @@
+import { useState } from "react";
+import type { Event, Result, Trace, TraceFile } from "../../src/types.js";
+import type { TraceOrigin } from "./app-state.js";
+
+interface ShrinkProps {
+  traceFile: TraceFile | null;
+  onTraceFileChange: (
+    traceFile: TraceFile | null,
+    fileName: string | null,
+    origin: TraceOrigin | null,
+  ) => void;
+}
+
+interface ShrinkResponse {
+  trace: Trace;
+  executions: number;
+  output: {
+    events: Event[];
+    result: Result;
+    crashedMidWorkload: boolean;
+  };
+  story: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseResponse(value: unknown): ShrinkResponse {
+  if (
+    !isRecord(value) ||
+    !isRecord(value.trace) ||
+    value.trace.traceVersion !== 1 ||
+    !Array.isArray(value.trace.ops) ||
+    typeof value.executions !== "number" ||
+    !Number.isSafeInteger(value.executions) ||
+    !isRecord(value.output) ||
+    !Array.isArray(value.output.events) ||
+    !isRecord(value.output.result) ||
+    typeof value.output.result.passed !== "boolean" ||
+    typeof value.output.crashedMidWorkload !== "boolean" ||
+    typeof value.story !== "string"
+  ) {
+    throw new Error("The server returned an invalid shrink response.");
+  }
+  return value as unknown as ShrinkResponse;
+}
+
+function errorText(value: unknown): string | null {
+  return isRecord(value) && typeof value.error === "string"
+    ? value.error
+    : null;
+}
+
+export default function Shrink({ traceFile, onTraceFileChange }: ShrinkProps) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const hasFailure = traceFile !== null && !traceFile.result.passed;
+
+  async function shrinkTrace() {
+    if (traceFile === null || traceFile.result.passed) return;
+    const trace = traceFile.minimal ?? traceFile.original;
+    setError(null);
+    setMessage(null);
+    setBusy(true);
+    try {
+      const response = await fetch("/api/shrink", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ trace, bugs: traceFile.bugs }),
+      });
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error("The server returned an unreadable response.");
+      }
+      if (response.status === 400) {
+        throw new Error(
+          errorText(payload) ??
+            "This trace cannot be shrunk with these bug flags.",
+        );
+      }
+      if (response.status === 429) {
+        throw new Error(
+          "Another search or shrink is already running. Wait for it to finish, then try again.",
+        );
+      }
+      if (!response.ok) {
+        throw new Error(
+          errorText(payload) ??
+            `Shrink failed with server status ${response.status}.`,
+        );
+      }
+      const result = parseResponse(payload);
+      if (result.output.result.passed) {
+        throw new Error("The shrink response unexpectedly passed.");
+      }
+      const updated: TraceFile = {
+        ...traceFile,
+        original: traceFile.original,
+        minimal: result.trace,
+        events: result.output.events,
+        result: result.output.result,
+        stats: {
+          ...traceFile.stats,
+          originalOps: traceFile.original.ops.length,
+          minimalOps: result.trace.ops.length,
+          shrinkExecutions: result.executions,
+        },
+      };
+      setMessage(
+        `${trace.ops.length} operations reduced to ${result.trace.ops.length} in ${result.executions} shrink executions.`,
+      );
+      onTraceFileChange(
+        updated,
+        `Shrunk trace · seed ${traceFile.seed ?? "manual"}`,
+        "shrink",
+      );
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Shrink failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <section className="page-intro">
+        <div>
+          <div className="breadcrumb">
+            <span>WORKSPACE</span>
+            <span>/</span>
+            <strong>SHRINK</strong>
+          </div>
+          <h1>Minimize a failure</h1>
+          <p>
+            Reduce the currently open failing trace while preserving its
+            failure.
+          </p>
+        </div>
+      </section>
+      {traceFile === null ? (
+        <section className="welcome-panel">
+          <div className="welcome-icon" aria-hidden="true">
+            ⌁
+          </div>
+          <p className="eyebrow">NO TRACE OPEN</p>
+          <h2>Open a trace in Replay first.</h2>
+          <p className="welcome-copy">
+            Shrink operates on the failing trace currently shown in Replay. Find
+            one with Run or load a trace.json.
+          </p>
+        </section>
+      ) : (
+        <section className="operation-panel">
+          <div className="operation-summary">
+            <span className="file-icon">TRACE</span>
+            <div>
+              <strong>
+                {traceFile.seed === null
+                  ? "Hand-written trace"
+                  : `Seed ${traceFile.seed}`}
+              </strong>
+              <span>
+                {(traceFile.minimal ?? traceFile.original).ops.length}{" "}
+                operations ·{" "}
+                {traceFile.result.passed
+                  ? "passing"
+                  : `failure ${traceFile.result.signature}`}
+              </span>
+            </div>
+          </div>
+          {!hasFailure && (
+            <output className="notice notice-result">
+              Shrink is available only for a failing trace.
+            </output>
+          )}
+          {error !== null && (
+            <div className="notice notice-error" role="alert">
+              <strong>Shrink could not run</strong>
+              <span>{error}</span>
+            </div>
+          )}
+          {message !== null && (
+            <output className="notice notice-result">{message}</output>
+          )}
+          <div className="operation-actions">
+            <p>The trace’s original workload will be preserved.</p>
+            <button
+              className="button button-primary"
+              disabled={!hasFailure || busy}
+              onClick={() => void shrinkTrace()}
+              type="button"
+            >
+              {busy ? "Shrinking…" : "Shrink trace"}
+            </button>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

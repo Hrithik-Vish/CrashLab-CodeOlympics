@@ -7,6 +7,7 @@ import type {
   Trace,
   TraceFile,
 } from "../../src/types.js";
+import type { RunSettings } from "./app-state.js";
 
 const BUGS: readonly {
   key: keyof BugFlags;
@@ -31,6 +32,10 @@ const SIGNATURES: readonly FailureSignature[] = [
 ];
 
 interface RunProps {
+  settings: RunSettings;
+  lastResult: string | null;
+  onSettingsChange: (settings: RunSettings) => void;
+  onLastResultChange: (result: string) => void;
   onFailure: (file: TraceFile, name: string) => void;
 }
 
@@ -155,25 +160,20 @@ function readErrorMessage(value: unknown): string | null {
     : null;
 }
 
-export default function Run({ onFailure }: RunProps) {
-  const [bugs, setBugs] = useState<BugFlags>({
-    ackBeforeFsync: true,
-    noCrcCheck: false,
-    truncateBeforeSnapshotDurable: false,
-    noDirFsyncAfterRename: false,
-    snapshotInPlace: false,
-  });
-  const [firstSeed, setFirstSeed] = useState("0");
-  const [seedCount, setSeedCount] = useState("10000");
-  const [maxOps, setMaxOps] = useState("200");
+export default function Run({
+  settings,
+  lastResult,
+  onSettingsChange,
+  onLastResultChange,
+  onFailure,
+}: RunProps) {
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<string | null>(null);
 
   async function search() {
-    const firstSeedNumber = Number(firstSeed);
-    const seedCountNumber = Number(seedCount);
-    const maxOpsNumber = Number(maxOps);
+    const firstSeedNumber = Number(settings.firstSeed);
+    const seedCountNumber = Number(settings.seedCount);
+    const maxOpsNumber = Number(settings.maxOps);
     if (!Number.isSafeInteger(firstSeedNumber) || firstSeedNumber < 0) {
       setError("First seed must be a non-negative safe integer.");
       return;
@@ -196,14 +196,13 @@ export default function Run({ onFailure }: RunProps) {
     }
 
     setError(null);
-    setSummary(null);
     setIsSearching(true);
     try {
       const response = await fetch("/api/search", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          bugs,
+          bugs: settings.bugs,
           firstSeed: firstSeedNumber,
           seedCount: seedCountNumber,
           maxOps: maxOpsNumber,
@@ -236,12 +235,12 @@ export default function Run({ onFailure }: RunProps) {
 
       const result = parseSearchResponse(payload);
       if (result.failure === null) {
-        setSummary(`No failure found in ${result.seedsTried} seeds.`);
+        onLastResultChange(`No failure found in ${result.seedsTried} seeds.`);
         return;
       }
       const file: TraceFile = {
         fileVersion: 1,
-        bugs,
+        bugs: settings.bugs,
         seed: result.failure.seed,
         original: result.failure.trace,
         minimal: null,
@@ -254,7 +253,7 @@ export default function Run({ onFailure }: RunProps) {
           minimalOps: null,
         },
       };
-      setSummary(
+      onLastResultChange(
         `Failure ${result.failure.output.result.passed ? "" : result.failure.output.result.signature} found at seed ${result.failure.seed} after ${result.seedsTried} seed${result.seedsTried === 1 ? "" : "s"}.`,
       );
       onFailure(file, `Search failure · seed ${result.failure.seed}`);
@@ -292,9 +291,14 @@ export default function Run({ onFailure }: RunProps) {
               <span>First seed</span>
               <input
                 min="0"
-                onChange={(event) => setFirstSeed(event.currentTarget.value)}
+                onChange={(event) =>
+                  onSettingsChange({
+                    ...settings,
+                    firstSeed: event.currentTarget.value,
+                  })
+                }
                 type="number"
-                value={firstSeed}
+                value={settings.firstSeed}
               />
             </label>
             <label>
@@ -304,9 +308,14 @@ export default function Run({ onFailure }: RunProps) {
               <input
                 max="10000"
                 min="1"
-                onChange={(event) => setSeedCount(event.currentTarget.value)}
+                onChange={(event) =>
+                  onSettingsChange({
+                    ...settings,
+                    seedCount: event.currentTarget.value,
+                  })
+                }
                 type="number"
-                value={seedCount}
+                value={settings.seedCount}
               />
             </label>
             <label>
@@ -316,9 +325,14 @@ export default function Run({ onFailure }: RunProps) {
               <input
                 max="200"
                 min="1"
-                onChange={(event) => setMaxOps(event.currentTarget.value)}
+                onChange={(event) =>
+                  onSettingsChange({
+                    ...settings,
+                    maxOps: event.currentTarget.value,
+                  })
+                }
                 type="number"
-                value={maxOps}
+                value={settings.maxOps}
               />
             </label>
           </div>
@@ -331,12 +345,15 @@ export default function Run({ onFailure }: RunProps) {
               <button
                 className="text-button"
                 onClick={() =>
-                  setBugs({
-                    ackBeforeFsync: false,
-                    noCrcCheck: false,
-                    truncateBeforeSnapshotDurable: false,
-                    noDirFsyncAfterRename: false,
-                    snapshotInPlace: false,
+                  onSettingsChange({
+                    ...settings,
+                    bugs: {
+                      ackBeforeFsync: false,
+                      noCrcCheck: false,
+                      truncateBeforeSnapshotDurable: false,
+                      noDirFsyncAfterRename: false,
+                      snapshotInPlace: false,
+                    },
                   })
                 }
                 type="button"
@@ -348,12 +365,15 @@ export default function Run({ onFailure }: RunProps) {
               {BUGS.map(({ key, label }) => (
                 <label className="bug-option" key={key}>
                   <input
-                    checked={bugs[key]}
+                    checked={settings.bugs[key]}
                     onChange={(event) =>
-                      setBugs((current) => ({
-                        ...current,
-                        [key]: event.currentTarget.checked,
-                      }))
+                      onSettingsChange({
+                        ...settings,
+                        bugs: {
+                          ...settings.bugs,
+                          [key]: event.currentTarget.checked,
+                        },
+                      })
                     }
                     type="checkbox"
                   />
@@ -370,8 +390,8 @@ export default function Run({ onFailure }: RunProps) {
               <span>{error}</span>
             </div>
           )}
-          {summary !== null && (
-            <output className="notice notice-result">{summary}</output>
+          {lastResult !== null && (
+            <output className="notice notice-result">{lastResult}</output>
           )}
           <div className="run-actions">
             <p>Searches run one at a time in a worker thread.</p>

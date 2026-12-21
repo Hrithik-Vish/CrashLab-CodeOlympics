@@ -1,18 +1,42 @@
 import { useState } from "react";
 import type { TraceFile } from "../../src/types.js";
+import Compare from "./Compare";
 import Replay from "./Replay";
 import Run from "./Run";
+import Shrink from "./Shrink";
+import type { RunSettings, TraceOrigin } from "./app-state.js";
 
-type Screen = "run" | "replay";
+type Screen = "run" | "replay" | "shrink" | "compare";
+
+const INITIAL_SETTINGS: RunSettings = {
+  bugs: {
+    ackBeforeFsync: true,
+    noCrcCheck: false,
+    truncateBeforeSnapshotDurable: false,
+    noDirFsyncAfterRename: false,
+    snapshotInPlace: false,
+  },
+  firstSeed: "0",
+  seedCount: "10000",
+  maxOps: "200",
+};
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("run");
   const [traceFile, setTraceFile] = useState<TraceFile | null>(null);
   const [traceFileName, setTraceFileName] = useState<string | null>(null);
+  const [traceOrigin, setTraceOrigin] = useState<TraceOrigin | null>(null);
+  const [settings, setSettings] = useState(INITIAL_SETTINGS);
+  const [lastRunResult, setLastRunResult] = useState<string | null>(null);
 
-  function updateTraceFile(file: TraceFile | null, name: string | null) {
+  function updateTraceFile(
+    file: TraceFile | null,
+    name: string | null,
+    origin: TraceOrigin | null,
+  ) {
     setTraceFile(file);
     setTraceFileName(name);
+    setTraceOrigin(origin);
     if (file !== null) setScreen("replay");
   }
 
@@ -42,17 +66,51 @@ export default function App() {
           >
             Replay
           </button>
+          <button
+            aria-current={screen === "shrink" ? "page" : undefined}
+            className={`screen-nav-button${screen === "shrink" ? " active" : ""}`}
+            onClick={() => setScreen("shrink")}
+            type="button"
+          >
+            Shrink
+          </button>
+          <button
+            aria-current={screen === "compare" ? "page" : undefined}
+            className={`screen-nav-button${screen === "compare" ? " active" : ""}`}
+            onClick={() => setScreen("compare")}
+            type="button"
+          >
+            Compare
+          </button>
         </nav>
       </header>
 
       {screen === "run" ? (
-        <Run onFailure={(file, name) => updateTraceFile(file, name)} />
-      ) : (
+        <Run
+          lastResult={lastRunResult}
+          onFailure={(file, name) => updateTraceFile(file, name, "search")}
+          onLastResultChange={setLastRunResult}
+          onSettingsChange={setSettings}
+          settings={settings}
+        />
+      ) : screen === "replay" ? (
         <Replay
-          onTraceFileChange={updateTraceFile}
+          onTraceFileChange={(file, name) =>
+            updateTraceFile(file, name, file === null ? null : "local")
+          }
+          origin={traceOrigin}
           traceFile={traceFile}
           traceFileName={traceFileName}
         />
+      ) : screen === "shrink" ? (
+        <Shrink
+          onTraceFileChange={(file, name) =>
+            updateTraceFile(file, name, file === null ? null : "shrink")
+          }
+          traceFile={traceFile}
+        />
+      ) : (
+        <Compare traceFile={traceFile} />
       )}
 
       <footer className="app-footer">
