@@ -13,7 +13,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
-    "check": "npm run lint && npm run typecheck && npm run test"
+    "check": "npm run typecheck && npm run typecheck --prefix web && npm run lint && npm run test"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
