@@ -12,6 +12,7 @@ import {
   resolveStaticFilePath,
 } from "../../server/index.js";
 import { execute } from "../../src/execute.js";
+import type { TraceV2 } from "../../src/types.js";
 
 const servers: Array<ReturnType<typeof createAppServer>> = [];
 const tempDirectories: string[] = [];
@@ -56,6 +57,19 @@ const passingTrace = {
   ops: [],
   crashBeforeDiskOp: 0,
   crashDecisions: [],
+};
+
+const failingV2Trace: TraceV2 = {
+  traceVersion: 2,
+  seed: 0,
+  cycles: [
+    {
+      ops: [{ type: "put", key: "k0", value: "v0" }],
+      crashBeforeDiskOp: 1,
+      crashDecisions: [],
+      recoveryCrashes: [],
+    },
+  ],
 };
 
 describe("server endpoints", () => {
@@ -174,6 +188,78 @@ describe("server endpoints", () => {
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({
       error: "Trace passes with the selected bugs",
+    });
+  });
+
+  it("accepts version 2 traces for shrinking", async () => {
+    const baseUrl = await openServer({
+      workerRunner: async (request) => ({
+        kind: request.kind,
+        trace: request.kind === "shrink" ? request.trace : null,
+      }),
+    });
+    const response = await fetch(`${baseUrl}/api/shrink`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ trace: failingV2Trace, bugs: validBugs }),
+    });
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      kind: "shrink",
+      trace: failingV2Trace,
+    });
+  });
+
+  it("compares version 2 traces with selected and fixed bug flags", async () => {
+    const baseUrl = await openServer();
+    const response = await fetch(`${baseUrl}/api/compare`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        trace: failingV2Trace,
+        bugs: { ...validBugs, ackBeforeFsync: true },
+      }),
+    });
+    const comparison = (await response.json()) as {
+      selected: ReturnType<typeof execute>;
+      fixed: ReturnType<typeof execute>;
+    };
+
+    expect(response.status).toBe(200);
+    expect(comparison.selected.result).toMatchObject({
+      passed: false,
+      signature: "ACKED_KEY_LOST",
+    });
+    expect(comparison.fixed.result).toEqual({ passed: true });
+  });
+
+  it("validates nested version 2 recovery crash points", async () => {
+    const baseUrl = await openServer({
+      workerRunner: async () => {
+        throw new Error("invalid traces must not reach the worker");
+      },
+    });
+    const invalidTrace = {
+      ...failingV2Trace,
+      cycles: [
+        {
+          ...failingV2Trace.cycles[0],
+          recoveryCrashes: [{ crashBeforeDiskOp: -1, crashDecisions: [] }],
+        },
+      ],
+    };
+    const response = await fetch(`${baseUrl}/api/shrink`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ trace: invalidTrace, bugs: validBugs }),
+    });
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: expect.stringContaining(
+        "trace.cycles[0].recoveryCrashes[0].crashBeforeDiskOp",
+      ),
     });
   });
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   decodeSnapshot,
   decodeWalRecords,
+  decodeWalRecordsWithValidLength,
   encodeSnapshot,
   encodeWalRecord,
 } from "../../src/wal-format.js";
@@ -105,6 +106,18 @@ describe("wal-format", () => {
     expect(decodeWalRecords(concatBytes(r1, fakeHeader))).toEqual([
       { key: "k0", value: "v1" },
     ]);
+
+    const incompleteWithValidPrefixCrc = frameWalRecord(
+      new Uint8Array([1, 0, 65, 1, 0, 0, 0, 66]),
+      9,
+    );
+    expect(
+      decodeWalRecordsWithValidLength(incompleteWithValidPrefixCrc),
+    ).toEqual({
+      records: [],
+      validLength: 0,
+      hasInvalidTail: true,
+    });
 
     // Valid CRC but payloadLen < 2 stops replay
     const tinyPayload = frameWalRecord(new Uint8Array([1]));

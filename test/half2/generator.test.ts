@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { execute } from "../../src/execute.js";
 import { DEFAULT_GEN_CONFIG, generateTrace } from "../../src/generator.js";
 import { mulberry32 } from "../../src/prng.js";
+import { getFiredRecoveryCrashCounts } from "../../src/recovery-crash-counts.js";
 import type { BugFlags, Trace } from "../../src/types.js";
 
 const PRINTABLE = /^[\x20-\x7e]{1,64}$/;
@@ -135,7 +136,10 @@ describe("generateTrace", () => {
 
   it("generates varied randomized v2 cycles and recovery interruptions", () => {
     const cycleCounts = new Set<number>();
+    const workloadCrashPoints = new Set<number>();
+    const recoveryCrashCounts = new Set<number>();
     const recoveryBoundaries = new Set<number>();
+    const recoveryDecisionKeeps = new Set<string>();
     const tornLengths = new Set<number>();
     const workloads = new Set<string>();
 
@@ -151,20 +155,35 @@ describe("generateTrace", () => {
       cycleCounts.add(trace.cycles.length);
       workloads.add(JSON.stringify(trace.cycles.map((cycle) => cycle.ops)));
       for (const cycle of trace.cycles) {
+        workloadCrashPoints.add(cycle.crashBeforeDiskOp);
+        recoveryCrashCounts.add(cycle.recoveryCrashes.length);
+        for (const decision of cycle.crashDecisions) {
+          if (decision.keep === "torn") {
+            tornLengths.add(decision.tornBytes ?? 1);
+          }
+        }
         for (const interruption of cycle.recoveryCrashes) {
           recoveryBoundaries.add(interruption.crashBeforeDiskOp);
           for (const decision of interruption.crashDecisions) {
+            recoveryDecisionKeeps.add(decision.keep);
             if (decision.keep === "torn") {
               tornLengths.add(decision.tornBytes ?? 1);
             }
           }
         }
       }
-      expect(execute(trace, FIXED).result).toEqual({ passed: true });
+      const output = execute(trace, FIXED);
+      expect(output.result).toEqual({ passed: true });
+      expect(getFiredRecoveryCrashCounts(trace, output)).toEqual(
+        trace.cycles.map((cycle) => cycle.recoveryCrashes.length),
+      );
     }
 
     expect(cycleCounts.size).toBeGreaterThan(1);
-    expect(recoveryBoundaries.size).toBeGreaterThan(1);
+    expect(workloadCrashPoints.size).toBeGreaterThan(10);
+    expect(recoveryCrashCounts.size).toBeGreaterThan(1);
+    expect([...recoveryBoundaries].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(recoveryDecisionKeeps).toEqual(new Set(["all", "none", "torn"]));
     expect(tornLengths.size).toBeGreaterThan(1);
     expect(workloads.size).toBeGreaterThan(100);
   });

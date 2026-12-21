@@ -9,7 +9,14 @@ import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { execute } from "../src/execute.js";
 import { failureStory } from "../src/story.js";
-import type { BugFlags, Trace, TraceV1 } from "../src/types.js";
+import type {
+  BugFlags,
+  CrashDecision,
+  Op,
+  Trace,
+  TraceV1,
+  TraceV2,
+} from "../src/types.js";
 
 const BUG_KEYS = [
   "ackBeforeFsync",
@@ -120,62 +127,59 @@ function printableAscii(value: unknown): value is string {
   );
 }
 
-function parseTrace(value: unknown): TraceV1 {
-  if (!isRecord(value) || value.traceVersion !== 1) {
-    throw new ApiError("trace must be a version 1 trace object");
-  }
+function parseSeed(value: unknown): number | null {
   if (
-    value.seed !== null &&
-    (typeof value.seed !== "number" || !Number.isSafeInteger(value.seed))
+    value !== null &&
+    (typeof value !== "number" || !Number.isSafeInteger(value))
   ) {
     throw new ApiError("trace.seed must be null or a safe integer");
   }
-  const crashBeforeDiskOp = parseInteger(
-    value.crashBeforeDiskOp,
-    "trace.crashBeforeDiskOp",
-    0,
-  );
-  if (!Array.isArray(value.ops)) {
-    throw new ApiError("trace.ops must be an array");
+  return value;
+}
+
+function parseOps(value: unknown, name: string): Op[] {
+  if (!Array.isArray(value)) {
+    throw new ApiError(`${name} must be an array`);
   }
-  if (value.ops.length > MAX_OPS) {
-    throw new ApiError(`trace.ops must contain at most ${MAX_OPS} operations`);
-  }
-  const ops: TraceV1["ops"] = [];
-  value.ops.forEach((op, index) => {
+  const ops: Op[] = [];
+  value.forEach((op, index) => {
     if (!isRecord(op)) {
-      throw new ApiError(`trace.ops[${index}] must be an object`);
+      throw new ApiError(`${name}[${index}] must be an object`);
     }
     if (op.type === "put") {
       if (!printableAscii(op.key)) {
         throw new ApiError(
-          `trace.ops[${index}].key must be 1-64 printable ASCII characters`,
+          `${name}[${index}].key must be 1-64 printable ASCII characters`,
         );
       }
       if (!printableAscii(op.value)) {
         throw new ApiError(
-          `trace.ops[${index}].value must be 1-64 printable ASCII characters`,
+          `${name}[${index}].value must be 1-64 printable ASCII characters`,
         );
       }
       ops.push({ type: "put", key: op.key, value: op.value });
     } else if (op.type !== "checkpoint") {
-      throw new ApiError(`trace.ops[${index}] has an unknown type`);
+      throw new ApiError(`${name}[${index}] has an unknown type`);
     } else {
       ops.push({ type: "checkpoint" });
     }
   });
-  if (!Array.isArray(value.crashDecisions)) {
-    throw new ApiError("trace.crashDecisions must be an array");
+  return ops;
+}
+
+function parseCrashDecisions(value: unknown, name: string): CrashDecision[] {
+  if (!Array.isArray(value)) {
+    throw new ApiError(`${name} must be an array`);
   }
-  const crashDecisions: TraceV1["crashDecisions"] = [];
-  value.crashDecisions.forEach((decision, index) => {
+  const crashDecisions: CrashDecision[] = [];
+  value.forEach((decision, index) => {
     if (
       !isRecord(decision) ||
       (decision.keep !== "all" &&
         decision.keep !== "none" &&
         decision.keep !== "torn")
     ) {
-      throw new ApiError(`trace.crashDecisions[${index}] has an invalid keep`);
+      throw new ApiError(`${name}[${index}] has an invalid keep`);
     }
     if (
       decision.tornBytes !== undefined &&
@@ -184,7 +188,7 @@ function parseTrace(value: unknown): TraceV1 {
         decision.tornBytes < 0)
     ) {
       throw new ApiError(
-        `trace.crashDecisions[${index}].tornBytes must be a non-negative integer`,
+        `${name}[${index}].tornBytes must be a non-negative integer`,
       );
     }
     crashDecisions.push({
@@ -194,12 +198,101 @@ function parseTrace(value: unknown): TraceV1 {
         : { tornBytes: decision.tornBytes }),
     });
   });
+  return crashDecisions;
+}
+
+function parseTrace(value: unknown): Trace {
+  if (
+    !isRecord(value) ||
+    (value.traceVersion !== 1 && value.traceVersion !== 2)
+  ) {
+    throw new ApiError("trace must be a version 1 or 2 trace object");
+  }
+  const seed = parseSeed(value.seed);
+
+  if (value.traceVersion === 1) {
+    const crashBeforeDiskOp = parseInteger(
+      value.crashBeforeDiskOp,
+      "trace.crashBeforeDiskOp",
+      0,
+    );
+    const ops = parseOps(value.ops, "trace.ops");
+    if (ops.length > MAX_OPS) {
+      throw new ApiError(
+        `trace.ops must contain at most ${MAX_OPS} operations`,
+      );
+    }
+    return {
+      traceVersion: 1,
+      seed,
+      ops,
+      crashBeforeDiskOp,
+      crashDecisions: parseCrashDecisions(
+        value.crashDecisions,
+        "trace.crashDecisions",
+      ),
+    };
+  }
+
+  if (!Array.isArray(value.cycles) || value.cycles.length === 0) {
+    throw new ApiError("trace.cycles must be a non-empty array");
+  }
+  const cycles: TraceV2["cycles"] = [];
+  let totalOps = 0;
+  value.cycles.forEach((cycle, index) => {
+    if (!isRecord(cycle)) {
+      throw new ApiError(`trace.cycles[${index}] must be an object`);
+    }
+    const name = `trace.cycles[${index}]`;
+    const ops = parseOps(cycle.ops, `${name}.ops`);
+    totalOps += ops.length;
+    if (totalOps > MAX_OPS) {
+      throw new ApiError(
+        `trace.cycles must contain at most ${MAX_OPS} total operations`,
+      );
+    }
+    const crashBeforeDiskOp = parseInteger(
+      cycle.crashBeforeDiskOp,
+      `${name}.crashBeforeDiskOp`,
+      0,
+    );
+    if (!Array.isArray(cycle.recoveryCrashes)) {
+      throw new ApiError(`${name}.recoveryCrashes must be an array`);
+    }
+    const recoveryCrashes: TraceV2["cycles"][number]["recoveryCrashes"] = [];
+    cycle.recoveryCrashes.forEach((recoveryCrash, recoveryIndex) => {
+      if (!isRecord(recoveryCrash)) {
+        throw new ApiError(
+          `${name}.recoveryCrashes[${recoveryIndex}] must be an object`,
+        );
+      }
+      const recoveryName = `${name}.recoveryCrashes[${recoveryIndex}]`;
+      recoveryCrashes.push({
+        crashBeforeDiskOp: parseInteger(
+          recoveryCrash.crashBeforeDiskOp,
+          `${recoveryName}.crashBeforeDiskOp`,
+          0,
+        ),
+        crashDecisions: parseCrashDecisions(
+          recoveryCrash.crashDecisions,
+          `${recoveryName}.crashDecisions`,
+        ),
+      });
+    });
+    cycles.push({
+      ops,
+      crashBeforeDiskOp,
+      crashDecisions: parseCrashDecisions(
+        cycle.crashDecisions,
+        `${name}.crashDecisions`,
+      ),
+      recoveryCrashes,
+    });
+  });
   return {
-    traceVersion: 1,
-    seed: value.seed,
-    ops,
-    crashBeforeDiskOp,
-    crashDecisions,
+    traceVersion: 2,
+    seed,
+    cycles,
   };
 }
 

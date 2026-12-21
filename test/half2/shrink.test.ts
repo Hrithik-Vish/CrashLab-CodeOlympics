@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { execute } from "../../src/execute.js";
+import { getFiredRecoveryCrashCounts } from "../../src/recovery-crash-counts.js";
 import { shrink } from "../../src/shrink.js";
 import type { BugFlags, Op, Trace, TraceV1, TraceV2 } from "../../src/types.js";
 import { traceArbitrary } from "../helpers/trace-arbitrary.js";
@@ -171,6 +172,123 @@ describe("shrink", () => {
       passed: false,
       signature: "ACKED_KEY_LOST",
     });
+  });
+
+  it("removes redundant cycles and recovery crashes around a WAL tail failure", () => {
+    const trace: TraceV2 = {
+      traceVersion: 2,
+      seed: 47,
+      cycles: [
+        {
+          ops: [put("safe", "v1"), put("torn", "v2")],
+          crashBeforeDiskOp: 3,
+          crashDecisions: [{ keep: "torn", tornBytes: 1 }],
+          recoveryCrashes: [
+            { crashBeforeDiskOp: 0, crashDecisions: [] },
+            { crashBeforeDiskOp: 0, crashDecisions: [] },
+          ],
+        },
+        {
+          ops: [put("later", "v3")],
+          crashBeforeDiskOp: 2,
+          crashDecisions: [],
+          recoveryCrashes: [],
+        },
+        {
+          ops: [put("extra", "v4")],
+          crashBeforeDiskOp: 2,
+          crashDecisions: [],
+          recoveryCrashes: [],
+        },
+      ],
+    };
+
+    const result = shrink(trace, noTailRepair, "ACKED_KEY_LOST", 400);
+
+    expect(result.executions).toBeLessThanOrEqual(400);
+    expect(result.trace.traceVersion).toBe(2);
+    if (result.trace.traceVersion === 2) {
+      expect(result.trace.cycles).toHaveLength(2);
+      expect(result.trace.cycles[0]?.recoveryCrashes).toEqual([]);
+    }
+    expect(execute(result.trace, noTailRepair).result).toMatchObject({
+      passed: false,
+      signature: "ACKED_KEY_LOST",
+    });
+  });
+
+  it("minimizes required recovery crash decisions and boundary", () => {
+    const real = vi.mocked(execute).getMockImplementation();
+    if (real === undefined) {
+      throw new Error("expected mocked execute implementation");
+    }
+
+    const trace: TraceV2 = {
+      traceVersion: 2,
+      seed: 48,
+      cycles: [
+        {
+          ops: [put("safe", "v1"), put("torn", "v2")],
+          crashBeforeDiskOp: 3,
+          crashDecisions: [{ keep: "torn", tornBytes: 5 }],
+          recoveryCrashes: [
+            {
+              crashBeforeDiskOp: 2,
+              crashDecisions: [
+                { keep: "none" },
+                { keep: "torn", tornBytes: 8 },
+                { keep: "all" },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    vi.mocked(execute).mockImplementation((candidate, bugs) => {
+      const output = real(candidate, bugs);
+      if (candidate.traceVersion !== 2) {
+        return output;
+      }
+      const cycle = candidate.cycles[0];
+      const recoveryCrash = cycle?.recoveryCrashes[0];
+      const fired = getFiredRecoveryCrashCounts(candidate, output)[0] ?? 0;
+      const requiredCrash =
+        fired === 1 &&
+        recoveryCrash !== undefined &&
+        recoveryCrash.crashBeforeDiskOp >= 2 &&
+        recoveryCrash.crashDecisions.some(
+          (decision) => decision.keep === "torn",
+        );
+      return {
+        ...output,
+        result: requiredCrash
+          ? {
+              passed: false,
+              signature: "ACKED_KEY_LOST",
+              key: "torn",
+              message: "synthetic",
+            }
+          : { passed: true },
+      };
+    });
+
+    try {
+      const result = shrink(trace, BUGGY, "ACKED_KEY_LOST", 500);
+
+      expect(result.executions).toBeLessThanOrEqual(500);
+      expect(result.trace.traceVersion).toBe(2);
+      if (result.trace.traceVersion === 2) {
+        expect(result.trace.cycles[0]?.recoveryCrashes).toEqual([
+          {
+            crashBeforeDiskOp: 2,
+            crashDecisions: [{ keep: "torn", tornBytes: 1 }],
+          },
+        ]);
+      }
+    } finally {
+      vi.mocked(execute).mockImplementation(real);
+    }
   });
 
   it("removes redundant v2 cycles and remaps op-deletion crash boundaries", () => {

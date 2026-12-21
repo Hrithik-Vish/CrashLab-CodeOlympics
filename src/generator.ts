@@ -183,14 +183,42 @@ function generateV2(
       0,
     );
     const recoveryCrashCount = intBetween(0, 3);
+    const putIndexes = ops.flatMap((op, index) =>
+      op.type === "put" ? [index] : [],
+    );
+    const repairRequired = recoveryCrashCount > 0 && putIndexes.length > 0;
+    let crashBeforeDiskOp = intBetween(0, maxDiskOps);
+    const crashDecisions = randomCrashDecisions(intBetween);
+    if (repairRequired) {
+      const putIndex = putIndexes[intBetween(0, putIndexes.length - 1)] ?? 0;
+      const diskOpsBeforePut = ops
+        .slice(0, putIndex)
+        .reduce((total, op) => total + (op.type === "put" ? 2 : 7), 0);
+      crashBeforeDiskOp = diskOpsBeforePut + 1;
+      crashDecisions[0] = {
+        keep: "torn",
+        tornBytes: intBetween(1, MAX_TORN_BYTES),
+      };
+    }
+
+    let repairPending = repairRequired;
+    const recoveryCrashes = Array.from({ length: recoveryCrashCount }, () => {
+      const crashBeforeDiskOp = repairPending ? intBetween(0, 5) : 0;
+      const crashDecisions = randomCrashDecisions(intBetween);
+      if (repairPending && crashBeforeDiskOp === 4) {
+        crashDecisions[0] = { keep: "none" };
+      }
+      if (crashBeforeDiskOp === 5) {
+        repairPending = false;
+      }
+      return { crashBeforeDiskOp, crashDecisions };
+    });
+
     return {
       ops,
-      crashBeforeDiskOp: intBetween(0, maxDiskOps),
-      crashDecisions: randomCrashDecisions(intBetween),
-      recoveryCrashes: Array.from({ length: recoveryCrashCount }, () => ({
-        crashBeforeDiskOp: intBetween(0, 5),
-        crashDecisions: randomCrashDecisions(intBetween),
-      })),
+      crashBeforeDiskOp,
+      crashDecisions,
+      recoveryCrashes,
     };
   });
 

@@ -29,6 +29,20 @@ describe("FakeDisk", () => {
     expect(disk.readDurable("snapshot")).toEqual(new Uint8Array([9, 8]));
     expect(disk.readDurable("snapshot.tmp")).toBeUndefined();
     expect(disk.readDurable("wal")).toBeUndefined();
+
+    disk.fsync("wal");
+    expect(disk.readDurable("wal")).toEqual(new Uint8Array([1]));
+  });
+
+  it("records directory fsync as a sequenced event", () => {
+    const disk = new FakeDisk();
+
+    disk.fsyncDir();
+
+    expect(disk.getDiskSeq()).toBe(1);
+    expect(disk.getEvents()).toEqual([
+      { i: 0, opIndex: null, type: "fsyncDir", diskSeq: 0 },
+    ]);
   });
 
   it("appends synced writes in order and truncates prior chunks", () => {
