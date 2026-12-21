@@ -144,6 +144,7 @@ export default function App() {
         />
       ) : screen === "replay" ? (
         <Replay
+          active={screen === "replay"}
           onNavigate={setScreen}
           onTraceFileChange={(file, name) =>
             updateTraceFile(file, name, file === null ? null : "local")
@@ -156,7 +157,12 @@ export default function App() {
         <Shrink
           onNavigate={setScreen}
           onTraceFileChange={(file, name) =>
-            updateTraceFile(file, name, file === null ? null : "shrink")
+            updateTraceFile(
+              file,
+              name,
+              file === null ? null : "shrink",
+              "shrink",
+            )
           }
           traceFile={traceFile}
         />

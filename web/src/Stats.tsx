@@ -179,7 +179,23 @@ function VersionTable({
                 <th scope="row">
                   <code>{row.bug}</code>
                 </th>
-                <td>{formatRate(row.failureRate)}</td>
+                <td>
+                  {row.failureRate === null ? (
+                    "Not measured"
+                  ) : (
+                    <span className="rate-cell">
+                      <span className="rate-track" aria-hidden="true">
+                        <span
+                          className={`rate-fill${row.failureRate === 0 ? " zero" : ""}`}
+                          style={{
+                            width: `${Math.min(100, Math.round(row.failureRate * 100))}%`,
+                          }}
+                        />
+                      </span>
+                      <span>{formatRate(row.failureRate)}</span>
+                    </span>
+                  )}
+                </td>
                 <td>{formatNumber(row.firstFailingSeed)}</td>
                 <td>
                   {row.signature === null ? (

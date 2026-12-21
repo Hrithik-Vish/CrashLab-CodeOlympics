@@ -7,6 +7,7 @@ import type {
   TraceFile,
 } from "../../src/types.js";
 import type { Screen } from "./App";
+import { ackNote, describeEvent } from "./describe.js";
 import { getTraceOpCount } from "./trace-utils.js";
 
 interface CompareProps {
@@ -77,29 +78,6 @@ function firstDifferentEvent(
     }
   }
   return left.length === right.length ? -1 : sharedLength;
-}
-
-function eventDescription(event: Event): string {
-  switch (event.type) {
-    case "write":
-      return `write ${event.file} · ${event.bytesHex.length / 2} bytes`;
-    case "fsync":
-      return `fsync ${event.file}`;
-    case "rename":
-      return `rename ${event.from} → ${event.to}`;
-    case "fsyncDir":
-      return "fsync directory";
-    case "truncate":
-      return `truncate ${event.file}`;
-    case "ack":
-      return `ack ${event.key}=${event.value}`;
-    case "crash":
-      return `crash · ${event.outcomes.length} pending`;
-    case "recover":
-      return event.ok
-        ? "recovery succeeded"
-        : `recovery failed · ${event.error ?? "unknown error"}`;
-  }
 }
 
 export default function Compare({ traceFile, onNavigate }: CompareProps) {
@@ -300,23 +278,30 @@ function CompareEventLists({
       <ol className="compare-event-list" aria-label={`${side} events`}>
         {Array.from({ length: rowCount }, (_, index) => {
           const event = events[index];
+          const note = event === undefined ? "" : ackNote(events, index);
           const rowKey =
             event === undefined ? `${side}-missing` : `${side}-${event.i}`;
+          const rowCls = [
+            "compare-event-row",
+            index === firstDifference ? "first-difference" : "",
+            event?.type === "crash" ? "is-crash" : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
           return (
-            <li
-              className={
-                index === firstDifference
-                  ? "compare-event-row first-difference"
-                  : "compare-event-row"
-              }
-              key={rowKey}
-            >
+            <li className={rowCls} key={rowKey}>
               <span>{String(index).padStart(3, "0")}</span>
-              <code>
-                {event === undefined
-                  ? "No event at this position"
-                  : eventDescription(event)}
-              </code>
+              {event === undefined ? (
+                <code className="cmp-missing">No event at this position</code>
+              ) : (
+                <div className="cmp-event-body">
+                  <span className={`ev-tag tag-${event.type}`}>
+                    {event.type}
+                  </span>
+                  <code>{describeEvent(event)}</code>
+                  {note !== "" && <span className="log-note">{note}</span>}
+                </div>
+              )}
             </li>
           );
         })}
