@@ -151,6 +151,137 @@ describe("shrink", () => {
     expect(shrink(failing, BUGGY, "ACKED_KEY_LOST", 0).executions).toBe(0);
   });
 
+  it("handles non-write torn decisions and probes intermediate torn-byte candidates", () => {
+    const real = vi.mocked(execute).getMockImplementation();
+    if (real === undefined) {
+      throw new Error("expected mocked execute implementation");
+    }
+
+    const nonWriteTorn: Trace = {
+      traceVersion: 1,
+      seed: null,
+      ops: [{ type: "checkpoint" }],
+      crashBeforeDiskOp: 1,
+      crashDecisions: [{ keep: "torn", tornBytes: 5 }],
+    };
+    vi.mocked(execute).mockImplementation((candidate, bugs) => {
+      const out = real(candidate, bugs);
+      const decision = candidate.crashDecisions[0];
+      if (
+        decision?.keep === "torn" &&
+        (decision.tornBytes === 5 || decision.tornBytes === 1)
+      ) {
+        return {
+          ...out,
+          result: {
+            passed: false,
+            signature: "RECOVERY_CRASHED",
+            key: null,
+            message: "synthetic",
+          },
+        };
+      }
+      return out;
+    });
+    try {
+      const res = shrink(nonWriteTorn, BUGGY, "RECOVERY_CRASHED");
+      const calls = vi
+        .mocked(execute)
+        .mock.calls.map(([c]) => c.crashDecisions[0]);
+      expect(calls).toContainEqual({ keep: "torn", tornBytes: 1 });
+      expect(
+        calls.every((d) => d?.tornBytes === undefined || d.tornBytes >= 0),
+      ).toBe(true);
+      expect(res.trace.crashDecisions).toEqual([
+        { keep: "torn", tornBytes: 1 },
+      ]);
+    } finally {
+      vi.mocked(execute).mockImplementation(real);
+    }
+
+    // record size for put("k0", 16 chars) is 8 + 2 + 2 + 16 = 28 -> upper = 27
+    // candidates: [27, floor(27*3/4)=20, floor(27/2)=13, 1]
+    const longValue = "1234567890123456";
+    const tornWrite: Trace = {
+      ...failing,
+      ops: [put("k0", longValue)],
+      crashDecisions: [{ keep: "torn", tornBytes: 40 }],
+    };
+    const corruptResult = {
+      passed: false as const,
+      signature: "CORRUPT_VALUE" as const,
+      key: "k0",
+      message: "synthetic",
+    };
+
+    for (const target of [20, 13]) {
+      vi.mocked(execute).mockImplementation((candidate, bugs) => {
+        const out = real(candidate, bugs);
+        const op = candidate.ops[0];
+        const decision = candidate.crashDecisions[0];
+        const matches =
+          candidate.ops.length === 1 &&
+          op?.type === "put" &&
+          op.value === longValue &&
+          decision?.keep === "torn" &&
+          (decision.tornBytes === 40 || decision.tornBytes === target);
+        return matches
+          ? { ...out, result: corruptResult }
+          : { ...out, result: { passed: true } };
+      });
+      try {
+        const resWrite = shrink(tornWrite, CORRUPT, "CORRUPT_VALUE");
+        expect(resWrite.trace.crashDecisions).toEqual([
+          { keep: "torn", tornBytes: target },
+        ]);
+      } finally {
+        vi.mocked(execute).mockImplementation(real);
+      }
+    }
+  });
+
+  it("binary-searches a lower crash point and repeats passes when a change enables more shrinking", () => {
+    const real = vi.mocked(execute).getMockImplementation();
+    if (real === undefined) {
+      throw new Error("expected mocked execute implementation");
+    }
+
+    const input: Trace = {
+      traceVersion: 1,
+      seed: null,
+      ops: [put("k0", "long")],
+      crashBeforeDiskOp: 5,
+      crashDecisions: [],
+    };
+    const fakeResult = {
+      passed: false as const,
+      signature: "ACKED_KEY_LOST" as const,
+      key: "k0",
+      message: "synthetic",
+    };
+
+    vi.mocked(execute).mockImplementation((candidate, bugs) => {
+      const out = real(candidate, bugs);
+      const isLong =
+        candidate.ops[0]?.type === "put" && candidate.ops[0].value === "long";
+      const fails =
+        candidate.ops.length === 1 &&
+        candidate.crashBeforeDiskOp >= 2 &&
+        (isLong || candidate.crashBeforeDiskOp === 2);
+      return fails
+        ? { ...out, result: fakeResult }
+        : { ...out, result: { passed: true } };
+    });
+
+    try {
+      const shrunk = shrink(input, BUGGY, "ACKED_KEY_LOST");
+      expect(shrunk.trace.crashBeforeDiskOp).toBe(2);
+      expect(shrunk.trace.ops).toEqual([put("k0", "v")]);
+    } finally {
+      vi.mocked(execute).mockImplementation(real);
+    }
+  });
+
   it("does not mutate its input", () => {
     const copy = structuredClone(failing);
     shrink(failing, BUGGY, "ACKED_KEY_LOST");

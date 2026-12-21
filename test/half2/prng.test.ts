@@ -24,6 +24,11 @@ describe("mulberry32", () => {
     expect(take(1, 10)).not.toEqual(take(2, 10));
   });
 
+  it("normalizes seeds to unsigned 32-bit integers", () => {
+    expect(take(-1, 5)).toEqual(take(0xffffffff, 5));
+    expect(take(0x100000001, 5)).toEqual(take(1, 5));
+  });
+
   it("stays in [0, 1)", () => {
     for (const value of take(7, 10000)) {
       expect(value).toBeGreaterThanOrEqual(0);
