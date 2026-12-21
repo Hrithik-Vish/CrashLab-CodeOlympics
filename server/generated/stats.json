@@ -1,0 +1,73 @@
+{
+  "statsVersion": 1,
+  "full": false,
+  "seeds": 10000,
+  "maxOps": 200,
+  "bugs": [
+    {
+      "bug": "ackBeforeFsync",
+      "failingSeeds": null,
+      "failureRate": null,
+      "firstFailingSeed": 2,
+      "seedsToFirstFailure": 3,
+      "signature": "STALE_VALUE",
+      "originalOps": 174,
+      "minimalOps": 2,
+      "shrinkRatio": 87,
+      "shrinkExecutions": 40,
+      "wallTimeMs": 46
+    },
+    {
+      "bug": "noCrcCheck",
+      "failingSeeds": null,
+      "failureRate": null,
+      "firstFailingSeed": 2,
+      "seedsToFirstFailure": 3,
+      "signature": "PHANTOM_KEY",
+      "originalOps": 174,
+      "minimalOps": 1,
+      "shrinkRatio": 174,
+      "shrinkExecutions": 28,
+      "wallTimeMs": 25
+    },
+    {
+      "bug": "truncateBeforeSnapshotDurable",
+      "failingSeeds": null,
+      "failureRate": null,
+      "firstFailingSeed": 1,
+      "seedsToFirstFailure": 2,
+      "signature": "STALE_VALUE",
+      "originalOps": 163,
+      "minimalOps": 4,
+      "shrinkRatio": 40.75,
+      "shrinkExecutions": 72,
+      "wallTimeMs": 24
+    },
+    {
+      "bug": "noDirFsyncAfterRename",
+      "failingSeeds": null,
+      "failureRate": null,
+      "firstFailingSeed": 2,
+      "seedsToFirstFailure": 3,
+      "signature": "ACKED_KEY_LOST",
+      "originalOps": 174,
+      "minimalOps": 2,
+      "shrinkRatio": 87,
+      "shrinkExecutions": 26,
+      "wallTimeMs": 23
+    },
+    {
+      "bug": "snapshotInPlace",
+      "failingSeeds": null,
+      "failureRate": null,
+      "firstFailingSeed": 2,
+      "seedsToFirstFailure": 3,
+      "signature": "RECOVERY_CRASHED",
+      "originalOps": 174,
+      "minimalOps": 2,
+      "shrinkRatio": 87,
+      "shrinkExecutions": 32,
+      "wallTimeMs": 19
+    }
+  ]
+}

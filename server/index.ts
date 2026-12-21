@@ -1,0 +1,492 @@
+import { readFile } from "node:fs/promises";
+import {
+  type IncomingMessage,
+  type ServerResponse,
+  createServer,
+} from "node:http";
+import { extname, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
+import { execute } from "../src/execute.js";
+import { failureStory } from "../src/story.js";
+import type { BugFlags, Trace } from "../src/types.js";
+
+const BUG_KEYS = [
+  "ackBeforeFsync",
+  "noCrcCheck",
+  "truncateBeforeSnapshotDurable",
+  "noDirFsyncAfterRename",
+  "snapshotInPlace",
+] as const satisfies readonly (keyof BugFlags)[];
+const MAX_SEEDS = 10_000;
+const MAX_OPS = 200;
+const MAX_BODY_BYTES = 1_000_000;
+const DIST_DIRECTORY = fileURLToPath(new URL("../web/dist/", import.meta.url));
+const STATS_FILE = fileURLToPath(
+  new URL("./generated/stats.json", import.meta.url),
+);
+
+class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status = 400,
+  ) {
+    super(message);
+  }
+}
+
+type WorkerResponse =
+  | { ok: true; value: unknown }
+  | { ok: false; status: number; error: string };
+
+type WorkerRequest =
+  | {
+      kind: "search";
+      bugs: BugFlags;
+      firstSeed: number;
+      seedCount: number;
+      maxOps: number;
+    }
+  | { kind: "shrink"; trace: Trace; bugs: BugFlags };
+
+let workerBusy = false;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseBugs(value: unknown): BugFlags {
+  if (!isRecord(value)) {
+    throw new ApiError("bugs must be an object");
+  }
+  for (const key of Object.keys(value)) {
+    if (!(BUG_KEYS as readonly string[]).includes(key)) {
+      throw new ApiError(`bugs contains unknown flag: ${key}`);
+    }
+  }
+  const flag = (key: keyof BugFlags): boolean => {
+    const item = value[key];
+    if (typeof item !== "boolean") {
+      throw new ApiError(`bugs.${key} must be a boolean`);
+    }
+    return item;
+  };
+  return {
+    ackBeforeFsync: flag("ackBeforeFsync"),
+    noCrcCheck: flag("noCrcCheck"),
+    truncateBeforeSnapshotDurable: flag("truncateBeforeSnapshotDurable"),
+    noDirFsyncAfterRename: flag("noDirFsyncAfterRename"),
+    snapshotInPlace: flag("snapshotInPlace"),
+  };
+}
+
+function parseInteger(
+  value: unknown,
+  name: string,
+  minimum: number,
+  maximum = Number.MAX_SAFE_INTEGER,
+): number {
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value < minimum ||
+    value > maximum
+  ) {
+    throw new ApiError(
+      `${name} must be an integer between ${minimum} and ${maximum}`,
+    );
+  }
+  return value;
+}
+
+function printableAscii(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length >= 1 &&
+    value.length <= 64 &&
+    [...value].every((char) => {
+      const code = char.charCodeAt(0);
+      return code >= 0x20 && code <= 0x7e;
+    })
+  );
+}
+
+function parseTrace(value: unknown): Trace {
+  if (!isRecord(value) || value.traceVersion !== 1) {
+    throw new ApiError("trace must be a version 1 trace object");
+  }
+  if (
+    value.seed !== null &&
+    (typeof value.seed !== "number" || !Number.isSafeInteger(value.seed))
+  ) {
+    throw new ApiError("trace.seed must be null or a safe integer");
+  }
+  const crashBeforeDiskOp = parseInteger(
+    value.crashBeforeDiskOp,
+    "trace.crashBeforeDiskOp",
+    0,
+  );
+  if (!Array.isArray(value.ops)) {
+    throw new ApiError("trace.ops must be an array");
+  }
+  if (value.ops.length > MAX_OPS) {
+    throw new ApiError(`trace.ops must contain at most ${MAX_OPS} operations`);
+  }
+  const ops: Trace["ops"] = [];
+  value.ops.forEach((op, index) => {
+    if (!isRecord(op)) {
+      throw new ApiError(`trace.ops[${index}] must be an object`);
+    }
+    if (op.type === "put") {
+      if (!printableAscii(op.key)) {
+        throw new ApiError(
+          `trace.ops[${index}].key must be 1-64 printable ASCII characters`,
+        );
+      }
+      if (!printableAscii(op.value)) {
+        throw new ApiError(
+          `trace.ops[${index}].value must be 1-64 printable ASCII characters`,
+        );
+      }
+      ops.push({ type: "put", key: op.key, value: op.value });
+    } else if (op.type !== "checkpoint") {
+      throw new ApiError(`trace.ops[${index}] has an unknown type`);
+    } else {
+      ops.push({ type: "checkpoint" });
+    }
+  });
+  if (!Array.isArray(value.crashDecisions)) {
+    throw new ApiError("trace.crashDecisions must be an array");
+  }
+  const crashDecisions: Trace["crashDecisions"] = [];
+  value.crashDecisions.forEach((decision, index) => {
+    if (
+      !isRecord(decision) ||
+      (decision.keep !== "all" &&
+        decision.keep !== "none" &&
+        decision.keep !== "torn")
+    ) {
+      throw new ApiError(`trace.crashDecisions[${index}] has an invalid keep`);
+    }
+    if (
+      decision.tornBytes !== undefined &&
+      (typeof decision.tornBytes !== "number" ||
+        !Number.isSafeInteger(decision.tornBytes) ||
+        decision.tornBytes < 0)
+    ) {
+      throw new ApiError(
+        `trace.crashDecisions[${index}].tornBytes must be a non-negative integer`,
+      );
+    }
+    crashDecisions.push({
+      keep: decision.keep,
+      ...(decision.tornBytes === undefined
+        ? {}
+        : { tornBytes: decision.tornBytes }),
+    });
+  });
+  return {
+    traceVersion: 1,
+    seed: value.seed,
+    ops,
+    crashBeforeDiskOp,
+    crashDecisions,
+  };
+}
+
+async function readJson(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let length = 0;
+  for await (const chunk of request) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    length += buffer.length;
+    if (length > MAX_BODY_BYTES) {
+      throw new ApiError("Request body is too large", 400);
+    }
+    chunks.push(buffer);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+  } catch {
+    throw new ApiError("Request body must be valid JSON");
+  }
+}
+
+function sendJson(
+  response: ServerResponse,
+  status: number,
+  value: unknown,
+): void {
+  const body = JSON.stringify(value);
+  response.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "content-length": Buffer.byteLength(body),
+    "cache-control": "no-store",
+  });
+  response.end(body);
+}
+
+function runWorker(request: WorkerRequest): Promise<unknown> {
+  if (workerBusy) {
+    return Promise.reject(
+      new ApiError("A search or shrink is already running", 429),
+    );
+  }
+  workerBusy = true;
+
+  return new Promise((resolvePromise, rejectPromise) => {
+    let settled = false;
+    const finish = (callback: () => void): void => {
+      if (settled) return;
+      settled = true;
+      workerBusy = false;
+      callback();
+    };
+
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("./worker.ts", import.meta.url), {
+        workerData: request,
+      });
+    } catch (error) {
+      finish(() =>
+        rejectPromise(
+          error instanceof Error ? error : new Error(String(error)),
+        ),
+      );
+      return;
+    }
+
+    worker.once("message", (message: WorkerResponse) => {
+      void worker.terminate();
+      finish(() => {
+        if (message.ok) {
+          resolvePromise(message.value);
+        } else {
+          rejectPromise(new ApiError(message.error, message.status));
+        }
+      });
+    });
+    worker.once("error", (error) => {
+      finish(() => rejectPromise(error));
+    });
+    worker.once("exit", (code) => {
+      if (code !== 0) {
+        finish(() =>
+          rejectPromise(new Error(`Worker exited with code ${code}`)),
+        );
+      }
+    });
+  });
+}
+
+function responseWithStory(trace: Trace, bugs: BugFlags) {
+  const output = execute(trace, bugs);
+  return {
+    ...output,
+    story: output.result.passed
+      ? null
+      : failureStory(
+          trace,
+          output.events,
+          output.result,
+          output.crashedMidWorkload,
+        ),
+  };
+}
+
+async function handleApi(
+  request: IncomingMessage,
+  response: ServerResponse,
+  pathname: string,
+): Promise<void> {
+  if (request.method === "GET" && pathname === "/api/stats") {
+    try {
+      const contents = await readFile(STATS_FILE, "utf8");
+      sendJson(response, 200, JSON.parse(contents) as unknown);
+    } catch (error) {
+      if (isRecord(error) && error.code === "ENOENT") {
+        throw new ApiError("Stats have not been precomputed", 503);
+      }
+      throw new ApiError(
+        `Could not read precomputed stats: ${error instanceof Error ? error.message : String(error)}`,
+        500,
+      );
+    }
+    return;
+  }
+
+  if (request.method !== "POST") {
+    throw new ApiError("Not found", 404);
+  }
+  const body = await readJson(request);
+  if (!isRecord(body)) {
+    throw new ApiError("Request body must be an object");
+  }
+
+  if (pathname === "/api/search") {
+    const bugs = parseBugs(body.bugs);
+    const firstSeed = parseInteger(body.firstSeed, "firstSeed", 0);
+    const seedCount = parseInteger(body.seedCount, "seedCount", 1, MAX_SEEDS);
+    const maxOps = parseInteger(body.maxOps, "maxOps", 1, MAX_OPS);
+    sendJson(
+      response,
+      200,
+      await runWorker({
+        kind: "search",
+        bugs,
+        firstSeed,
+        seedCount,
+        maxOps,
+      }),
+    );
+    return;
+  }
+
+  if (pathname === "/api/replay") {
+    const trace = parseTrace(body.trace);
+    const bugs = parseBugs(body.bugs);
+    try {
+      sendJson(response, 200, responseWithStory(trace, bugs));
+    } catch (error) {
+      throw new ApiError(
+        error instanceof Error ? error.message : String(error),
+        400,
+      );
+    }
+    return;
+  }
+
+  if (pathname === "/api/shrink") {
+    const trace = parseTrace(body.trace);
+    const bugs = parseBugs(body.bugs);
+    sendJson(response, 200, await runWorker({ kind: "shrink", trace, bugs }));
+    return;
+  }
+
+  if (pathname === "/api/compare") {
+    const trace = parseTrace(body.trace);
+    const bugs = parseBugs(body.bugs);
+    try {
+      sendJson(response, 200, {
+        selected: responseWithStory(trace, bugs),
+        fixed: responseWithStory(trace, {
+          ackBeforeFsync: false,
+          noCrcCheck: false,
+          truncateBeforeSnapshotDurable: false,
+          noDirFsyncAfterRename: false,
+          snapshotInPlace: false,
+        }),
+      });
+    } catch (error) {
+      throw new ApiError(
+        error instanceof Error ? error.message : String(error),
+        400,
+      );
+    }
+    return;
+  }
+
+  throw new ApiError("Not found", 404);
+}
+
+const CONTENT_TYPES: Record<string, string> = {
+  ".css": "text/css; charset=utf-8",
+  ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+};
+
+async function serveStatic(
+  request: IncomingMessage,
+  response: ServerResponse,
+  pathname: string,
+): Promise<void> {
+  let decodedPath: string;
+  try {
+    decodedPath = decodeURIComponent(pathname);
+  } catch {
+    throw new ApiError("Invalid URL path", 400);
+  }
+  const requestedPath = decodedPath === "/" ? "/index.html" : decodedPath;
+  const filePath = resolve(DIST_DIRECTORY, `.${requestedPath}`);
+  const relPath = relative(DIST_DIRECTORY, filePath);
+  if (
+    relPath.startsWith(`..${sep}`) ||
+    relPath === ".." ||
+    relPath.startsWith(sep)
+  ) {
+    throw new ApiError("Not found", 404);
+  }
+
+  let contents: Buffer;
+  let resolvedPath = filePath;
+  try {
+    contents = await readFile(filePath);
+  } catch (error) {
+    if (!isRecord(error) || error.code !== "ENOENT") {
+      throw error;
+    }
+    if (extname(pathname) !== "") {
+      throw new ApiError("Not found", 404);
+    }
+    resolvedPath = resolve(DIST_DIRECTORY, "index.html");
+    try {
+      contents = await readFile(resolvedPath);
+    } catch (fallbackError) {
+      if (isRecord(fallbackError) && fallbackError.code === "ENOENT") {
+        throw new ApiError("Web app has not been built", 404);
+      }
+      throw fallbackError;
+    }
+  }
+
+  response.writeHead(200, {
+    "content-type":
+      CONTENT_TYPES[extname(resolvedPath)] ?? "application/octet-stream",
+    "content-length": contents.length,
+    "cache-control": resolvedPath.endsWith("index.html")
+      ? "no-cache"
+      : "public, max-age=3600",
+  });
+  if (request.method === "HEAD") {
+    response.end();
+  } else {
+    response.end(contents);
+  }
+}
+
+const port = parseInteger(Number(process.env.PORT ?? 3000), "PORT", 1, 65_535);
+const server = createServer((request, response) => {
+  void (async () => {
+    try {
+      const url = new URL(request.url ?? "/", "http://localhost");
+      if (request.method === "GET" && url.pathname === "/healthz") {
+        sendJson(response, 200, { status: "ok" });
+      } else if (url.pathname.startsWith("/api/")) {
+        await handleApi(request, response, url.pathname);
+      } else if (request.method === "GET" || request.method === "HEAD") {
+        await serveStatic(request, response, url.pathname);
+      } else {
+        throw new ApiError("Not found", 404);
+      }
+    } catch (error) {
+      if (response.headersSent) {
+        response.destroy(error instanceof Error ? error : undefined);
+        return;
+      }
+      const status = error instanceof ApiError ? error.status : 500;
+      sendJson(response, status, {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  })();
+});
+
+server.listen(port, () => {
+  console.log(`CrashLab server listening on port ${port}`);
+});
