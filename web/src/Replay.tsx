@@ -583,8 +583,9 @@ export default function Replay({
           <h2>Bring a trace to life.</h2>
           <p className="welcome-copy">
             Open a CrashLab <code>trace.json</code> to inspect its recorded
-            events, recovery result, and crash outcomes. The file is read in
-            this browser and is never sent to a server.
+            events, recovery result, and crash outcomes. Loading and replaying
+            the file stays in this browser. Shrink and Compare send the open
+            trace to the CrashLab server when you run them.
           </p>
           <label className="button button-primary file-picker">
             Choose trace.json
@@ -599,7 +600,7 @@ export default function Replay({
             />
           </label>
           <div className="privacy-note">
-            <span>●</span> Local only · no upload
+            <span>●</span> File loading and replay stay local
           </div>
         </section>
       ) : (

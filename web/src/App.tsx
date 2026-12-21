@@ -4,9 +4,10 @@ import Compare from "./Compare";
 import Replay from "./Replay";
 import Run from "./Run";
 import Shrink from "./Shrink";
+import Stats from "./Stats";
 import type { RunSettings, TraceOrigin } from "./app-state.js";
 
-type Screen = "run" | "replay" | "shrink" | "compare";
+type Screen = "run" | "replay" | "shrink" | "stats" | "compare";
 
 const INITIAL_SETTINGS: RunSettings = {
   bugs: {
@@ -75,6 +76,14 @@ export default function App() {
             Shrink
           </button>
           <button
+            aria-current={screen === "stats" ? "page" : undefined}
+            className={`screen-nav-button${screen === "stats" ? " active" : ""}`}
+            onClick={() => setScreen("stats")}
+            type="button"
+          >
+            Stats
+          </button>
+          <button
             aria-current={screen === "compare" ? "page" : undefined}
             className={`screen-nav-button${screen === "compare" ? " active" : ""}`}
             onClick={() => setScreen("compare")}
@@ -109,6 +118,8 @@ export default function App() {
           }
           traceFile={traceFile}
         />
+      ) : screen === "stats" ? (
+        <Stats />
       ) : (
         <Compare traceFile={traceFile} />
       )}
@@ -118,7 +129,9 @@ export default function App() {
           CRASHLAB <span className="footer-divider">/</span> DETERMINISTIC
           CRASH-CONSISTENCY TESTING
         </span>
-        <span>TRACE DATA STAYS IN YOUR BROWSER</span>
+        <span>
+          REPLAY IS LOCAL · SHRINK &amp; COMPARE SEND TRACES TO SERVER
+        </span>
       </footer>
     </main>
   );

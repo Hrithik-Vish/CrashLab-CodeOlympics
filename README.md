@@ -24,13 +24,15 @@ npx tsx src/cli.ts --demo --fixed --seed 2
 npx tsx src/cli.ts --exhaustive --fixed --seed 1 --ops 6
 ```
 
-The demo writes a `TraceFile` to `out/trace.json`. Open the web app (below) and use **Load trace.json** on the Replay screen to step through it. The file stays in your browser.
+The demo writes a `TraceFile` to `out/trace.json`. Open the web app (below) and use **Load trace.json** on the Replay screen to step through it. Loading and replaying a local file stays in your browser. Running Shrink or Compare sends the currently open trace to the CrashLab server.
 
 `--exhaustive --fixed --seed <n> --ops <1-6>` checks every crash boundary and every legal pending-operation outcome for the generated small trace, including checkpoint paths. A pass establishes correctness only for that finite workload under this simulator. The CLI also supports `--bug`, `--seed`, `--seeds`, `--ops`, `--out`, `--stats`, `--full`, and `--fixed`.
 
 ## Web app
 
 `web/` is a Vite + React app and `server/` is a small Node server that runs the same search, shrink and replay code as the CLI. Screens: Run (search for a failure), Replay (step through a crash byte by byte), Shrink, Stats and Compare (same trace with and without the bug).
+
+Replay reads a selected `trace.json` locally; that file is not uploaded just by loading or replaying it. Shrink and Compare send the current trace to the CrashLab server when those actions are run.
 
 ```sh
 npm ci

@@ -174,6 +174,14 @@ export default function Compare({ traceFile }: CompareProps) {
               {busy ? "Comparing…" : "Compare trace"}
             </button>
           </div>
+          <p className="compare-crash-note">
+            Both runs crash before disk operation{" "}
+            <code>
+              {(traceFile.minimal ?? traceFile.original).crashBeforeDiskOp}
+            </code>
+            . A bug may change operation order, so this can be a different
+            workload step in each run.
+          </p>
           {comparison !== null && (
             <div className="compare-results">
               <CompareCard

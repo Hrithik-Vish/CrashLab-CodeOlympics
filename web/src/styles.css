@@ -743,6 +743,121 @@ h1 {
   color: #c4b8aa;
   font-family: "DM Sans", sans-serif;
 }
+.compare-crash-note {
+  margin: 0;
+  border: 1px solid #303a43;
+  border-radius: 6px;
+  padding: 10px 12px;
+  color: #929fa8;
+  background: #10161b;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.compare-crash-note code {
+  color: #d3b479;
+  font: 11px var(--mono);
+}
+.stats-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.stats-summary > div {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 15px;
+  background: var(--surface);
+}
+.stats-summary span {
+  color: #7b8791;
+  font: 500 9px var(--mono);
+  letter-spacing: 1px;
+}
+.stats-summary strong {
+  color: #e4e9ed;
+  font: 600 18px var(--heading);
+}
+.stats-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.stats-table th,
+.stats-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 14px 15px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.stats-table thead th {
+  color: #7b8791;
+  background: #151a20;
+  font: 500 9px var(--mono);
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+.stats-table tbody tr:last-child th,
+.stats-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.stats-table tbody th {
+  color: #cdd5da;
+  font-weight: 500;
+}
+.stats-table code {
+  color: #b7d88e;
+  font: 10px var(--mono);
+}
+.stats-table td {
+  color: #aab4bb;
+}
+.stats-signature {
+  color: #edaa9c;
+  font: 10px var(--mono);
+}
+.stats-muted {
+  color: #76838d;
+}
+.stats-footnote {
+  margin: 12px 2px 0;
+  color: #78858f;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.stats-error,
+.stats-loading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border: 1px solid #543431;
+  border-radius: 9px;
+  padding: 16px;
+  color: #d3b6b1;
+  background: #211716;
+  font-size: 12px;
+}
+.stats-error .eyebrow {
+  margin-bottom: 6px;
+  color: #e8998c;
+}
+.stats-error p:last-child {
+  margin: 0;
+  line-height: 1.6;
+}
+.stats-loading {
+  border-color: var(--line);
+  color: #929fa8;
+  background: var(--surface);
+}
 .replay-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(310px, .9fr);
@@ -1032,6 +1147,9 @@ h1 {
     grid-template-columns: 1fr;
   }
   .compare-results {
+    grid-template-columns: 1fr;
+  }
+  .stats-summary {
     grid-template-columns: 1fr;
   }
   .page-intro {
