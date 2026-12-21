@@ -264,7 +264,7 @@ function ReplayTimeline({
       <div className="timeline-panel">
         <div className="panel-heading">
           <div>
-            <p className="eyebrow">EVENT LOG</p>
+            <p className="eyebrow">Event log</p>
             <h2>Replay timeline</h2>
           </div>
           <span className="event-count">{file.events.length} events</span>
@@ -313,7 +313,7 @@ function ReplayTimeline({
       </div>
 
       <aside className="detail-panel">
-        <p className="eyebrow">INSPECTING EVENT</p>
+        <p className="eyebrow">Inspecting event</p>
         {activeEvent === undefined ? (
           <div className="detail-empty">Select an event to inspect.</div>
         ) : (
@@ -553,9 +553,9 @@ export default function Replay({
       <section className="page-intro">
         <div>
           <div className="breadcrumb">
-            <span>WORKSPACE</span>
+            <span>Workspace</span>
             <span>/</span>
-            <strong>REPLAY</strong>
+            <strong>Replay</strong>
           </div>
           <h1>Replay a crash</h1>
           <p>
@@ -591,7 +591,7 @@ export default function Replay({
           <div className="welcome-icon" aria-hidden="true">
             <span>⌁</span>
           </div>
-          <p className="eyebrow">TRACE REPLAY</p>
+          <p className="eyebrow">Trace replay</p>
           <h2>Bring a trace to life.</h2>
           <p className="welcome-copy">
             Open a CrashLab <code>trace.json</code> to inspect its recorded
@@ -637,11 +637,11 @@ export default function Replay({
             </div>
             <div className="summary-stats">
               <div>
-                <span>EVENTS</span>
+                <span>Events</span>
                 <strong>{traceFile.events.length}</strong>
               </div>
               <div>
-                <span>SHRINK RUNS</span>
+                <span>Shrink runs</span>
                 <strong>{traceFile.stats.shrinkExecutions}</strong>
               </div>
               <span
@@ -667,7 +667,7 @@ export default function Replay({
               </div>
               <div>
                 <p className="eyebrow">
-                  FAILURE STORY · {traceFile.result.signature}
+                  Failure story: {traceFile.result.signature}
                 </p>
                 <p>{story}</p>
               </div>
@@ -689,7 +689,7 @@ export default function Replay({
 
           <div className="replay-heading">
             <div>
-              <p className="eyebrow">BYTE-LEVEL INSPECTION</p>
+              <p className="eyebrow">Byte-level inspection</p>
               <h2>Recorded execution</h2>
             </div>
             <span className={`trace-origin-badge origin-${origin ?? "none"}`}>

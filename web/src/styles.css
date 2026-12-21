@@ -81,8 +81,8 @@ input:focus-visible + span {
 .app-footer,
 .summary-stats > div > span {
   color: #7b8791;
-  font: 500 10px var(--mono);
-  letter-spacing: 1px;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.2px;
 }
 .screen-nav {
   display: flex;

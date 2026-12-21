@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import demoTraceFile from "../../demo/trace.json";
 import type { TraceFile } from "../../src/types.js";
 import Compare from "./Compare";
 import Replay from "./Replay";
@@ -8,6 +9,24 @@ import Stats from "./Stats";
 import type { RunSettings, TraceOrigin } from "./app-state.js";
 
 type Screen = "run" | "replay" | "shrink" | "stats" | "compare";
+
+const SCREENS: readonly Screen[] = [
+  "run",
+  "replay",
+  "shrink",
+  "stats",
+  "compare",
+];
+
+function screenFromHash(): Screen {
+  const name = window.location.hash.replace(/^#\/?/, "");
+  return SCREENS.find((screen) => screen === name) ?? "run";
+}
+
+// The bundled demo is a known-good TraceFile (checked by the tests), so Replay
+// starts populated instead of empty.
+const DEMO_TRACE = demoTraceFile as unknown as TraceFile;
+const DEMO_NAME = "Demo trace · seed 2";
 
 const INITIAL_SETTINGS: RunSettings = {
   bugs: {
@@ -23,12 +42,25 @@ const INITIAL_SETTINGS: RunSettings = {
 };
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("run");
-  const [traceFile, setTraceFile] = useState<TraceFile | null>(null);
-  const [traceFileName, setTraceFileName] = useState<string | null>(null);
-  const [traceOrigin, setTraceOrigin] = useState<TraceOrigin | null>(null);
+  const [screen, setScreenState] = useState<Screen>(screenFromHash);
+  const [traceFile, setTraceFile] = useState<TraceFile | null>(DEMO_TRACE);
+  const [traceFileName, setTraceFileName] = useState<string | null>(DEMO_NAME);
+  const [traceOrigin, setTraceOrigin] = useState<TraceOrigin | null>("local");
   const [settings, setSettings] = useState(INITIAL_SETTINGS);
   const [lastRunResult, setLastRunResult] = useState<string | null>(null);
+
+  function setScreen(next: Screen) {
+    setScreenState(next);
+    if (screenFromHash() !== next) {
+      window.location.hash = next;
+    }
+  }
+
+  useEffect(() => {
+    const onHashChange = () => setScreenState(screenFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   function updateTraceFile(
     file: TraceFile | null,
@@ -44,7 +76,7 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a aria-label="CrashLab home" className="brand" href="/">
+        <a aria-label="CrashLab home" className="brand" href="#run">
           <span className="brand-mark">C</span>
           <span>
             Crash<span className="brand-light">Lab</span>
@@ -126,11 +158,12 @@ export default function App() {
 
       <footer className="app-footer">
         <span>
-          CRASHLAB <span className="footer-divider">/</span> DETERMINISTIC
-          CRASH-CONSISTENCY TESTING
+          CrashLab <span className="footer-divider">/</span> deterministic
+          crash-consistency testing
         </span>
         <span>
-          REPLAY IS LOCAL · SHRINK &amp; COMPARE SEND TRACES TO SERVER
+          Replay stays in your browser. Shrink and Compare send the open trace
+          to the server.
         </span>
       </footer>
     </main>

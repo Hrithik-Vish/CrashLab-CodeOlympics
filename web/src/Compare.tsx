@@ -151,9 +151,9 @@ export default function Compare({ traceFile }: CompareProps) {
       <section className="page-intro">
         <div>
           <div className="breadcrumb">
-            <span>WORKSPACE</span>
+            <span>Workspace</span>
             <span>/</span>
-            <strong>COMPARE</strong>
+            <strong>Compare</strong>
           </div>
           <h1>Compare the fix</h1>
           <p>
@@ -167,7 +167,7 @@ export default function Compare({ traceFile }: CompareProps) {
           <div className="welcome-icon" aria-hidden="true">
             ⌁
           </div>
-          <p className="eyebrow">NO TRACE OPEN</p>
+          <p className="eyebrow">No trace open</p>
           <h2>Open a trace in Replay first.</h2>
           <p className="welcome-copy">
             Compare runs the same trace with its selected bug flags and again
@@ -310,11 +310,11 @@ function CompareEventLists({
     >
       <div className="compare-event-heading">
         <div>
-          <p className="eyebrow">EVENT-BY-EVENT</p>
+          <p className="eyebrow">Event by event</p>
           <h2>{differenceDescription}</h2>
         </div>
         {firstDifference >= 0 && (
-          <span className="difference-badge">FIRST DIVERGENCE</span>
+          <span className="difference-badge">First divergence</span>
         )}
       </div>
       <div className="compare-event-columns">
