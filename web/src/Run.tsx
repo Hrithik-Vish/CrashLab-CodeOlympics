@@ -21,12 +21,14 @@ const BUGS: readonly {
   {
     key: "ackBeforeFsync",
     label: "Acknowledge before fsync",
-    summary: "Tells the caller a write succeeded before it reaches durable disk.",
+    summary:
+      "Tells the caller a write succeeded before it reaches durable disk.",
   },
   {
     key: "noCrcCheck",
     label: "Skip WAL CRC checks",
-    summary: "Replays torn log records without validating their CRC32 checksum.",
+    summary:
+      "Replays torn log records without validating their CRC32 checksum.",
   },
   {
     key: "truncateBeforeSnapshotDurable",
@@ -41,7 +43,8 @@ const BUGS: readonly {
   {
     key: "snapshotInPlace",
     label: "Write snapshots in place",
-    summary: "Overwrites the live snapshot directly instead of using a temp file.",
+    summary:
+      "Overwrites the live snapshot directly instead of using a temp file.",
   },
   {
     key: "noWalTailRepair",
@@ -415,39 +418,39 @@ export default function Run({
         </div>
 
         <div className="sample-grid">
-          <div
-            className="sample-list"
-            role="radiogroup"
-            aria-label="Choose a sample trace"
-          >
+          <fieldset className="sample-list" aria-label="Choose a sample trace">
             {SAMPLE_TRACES.map((sample) => {
               const selected = sample.id === selectedSample?.id;
               return (
-                <button
-                  aria-checked={selected}
+                <label
                   className={`sample-item${selected ? " selected" : ""}`}
                   key={sample.id}
-                  onClick={() => setSelectedSampleId(sample.id)}
-                  role="radio"
-                  type="button"
                 >
-                  <div className="sample-item-top">
+                  <input
+                    checked={selected}
+                    className="sample-radio"
+                    name="sample-trace"
+                    onChange={() => setSelectedSampleId(sample.id)}
+                    type="radio"
+                    value={sample.id}
+                  />
+                  <span className="sample-item-top">
                     <strong>{sample.title}</strong>
                     <span
                       className={`sample-pill ${sample.passed ? "sample-pass" : "sample-fail"}`}
                     >
                       {sample.outcome}
                     </span>
-                  </div>
-                  <div className="sample-item-meta">
+                  </span>
+                  <span className="sample-item-meta">
                     <span className="sample-version">{sample.version}</span>
                     <span>{sample.bugLabel}</span>
                     <span>· {sample.opsSummary}</span>
-                  </div>
-                </button>
+                  </span>
+                </label>
               );
             })}
-          </div>
+          </fieldset>
 
           {selectedSample !== undefined && (
             <div className="sample-detail">

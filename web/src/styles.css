@@ -1368,9 +1368,13 @@ h1 {
   gap: 6px;
   max-height: 410px;
   overflow-y: auto;
-  padding-right: 4px;
+  margin: 0;
+  border: 0;
+  padding: 0 4px 0 0;
+  min-width: 0;
 }
 .sample-item {
+  position: relative;
   width: 100%;
   display: grid;
   gap: 5px;
@@ -1382,6 +1386,21 @@ h1 {
   cursor: pointer;
   text-align: left;
   transition: border-color 120ms ease, background 120ms ease;
+}
+.sample-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.sample-item:has(.sample-radio:focus-visible) {
+  outline: 2px solid var(--bright);
+  outline-offset: 2px;
+}
+.sample-radio:focus-visible + span {
+  outline: none;
 }
 .sample-item:hover {
   border-color: #36414c;
