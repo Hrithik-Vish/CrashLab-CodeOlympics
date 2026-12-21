@@ -6,6 +6,7 @@ import type {
   Trace,
   TraceFile,
 } from "../../src/types.js";
+import { getTraceOpCount } from "./trace-utils.js";
 
 interface CompareProps {
   traceFile: TraceFile | null;
@@ -103,6 +104,8 @@ export default function Compare({ traceFile }: CompareProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [comparison, setComparison] = useState<CompareResponse | null>(null);
+  const trace =
+    traceFile === null ? null : (traceFile.minimal ?? traceFile.original);
 
   async function compareTrace() {
     if (traceFile === null) return;
@@ -185,8 +188,7 @@ export default function Compare({ traceFile }: CompareProps) {
                   : `Seed ${traceFile.seed}`}
               </strong>
               <span>
-                {(traceFile.minimal ?? traceFile.original).ops.length}{" "}
-                operations
+                {trace === null ? 0 : getTraceOpCount(trace)} operations
               </span>
             </div>
           </div>
@@ -211,11 +213,10 @@ export default function Compare({ traceFile }: CompareProps) {
             </button>
           </div>
           <p className="compare-crash-note">
-            Both runs crash before disk operation{" "}
-            <code>
-              {(traceFile.minimal ?? traceFile.original).crashBeforeDiskOp}
-            </code>
-            . A bug may change operation order, so this can be a different
+            {trace?.traceVersion === 1
+              ? `Both runs crash before disk operation ${trace.crashBeforeDiskOp}.`
+              : `Both runs execute ${trace?.cycles.length ?? 0} crash/recovery cycles.`}{" "}
+            A bug may change operation order, so this can be a different
             workload step in each run.
           </p>
           {comparison !== null && (
@@ -234,6 +235,7 @@ export default function Compare({ traceFile }: CompareProps) {
                     truncateBeforeSnapshotDurable: false,
                     noDirFsyncAfterRename: false,
                     snapshotInPlace: false,
+                    noWalTailRepair: false,
                   }}
                   side={comparison.fixed}
                 />

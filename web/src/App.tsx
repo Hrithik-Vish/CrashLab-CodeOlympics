@@ -35,6 +35,7 @@ const INITIAL_SETTINGS: RunSettings = {
     truncateBeforeSnapshotDurable: false,
     noDirFsyncAfterRename: false,
     snapshotInPlace: false,
+    noWalTailRepair: false,
   },
   firstSeed: "0",
   seedCount: "10000",

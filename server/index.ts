@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { execute } from "../src/execute.js";
 import { failureStory } from "../src/story.js";
-import type { BugFlags, Trace } from "../src/types.js";
+import type { BugFlags, Trace, TraceV1 } from "../src/types.js";
 
 const BUG_KEYS = [
   "ackBeforeFsync",
@@ -17,6 +17,7 @@ const BUG_KEYS = [
   "truncateBeforeSnapshotDurable",
   "noDirFsyncAfterRename",
   "snapshotInPlace",
+  "noWalTailRepair",
 ] as const satisfies readonly (keyof BugFlags)[];
 const MAX_SEEDS = 10_000;
 const MAX_OPS = 200;
@@ -83,6 +84,8 @@ function parseBugs(value: unknown): BugFlags {
     truncateBeforeSnapshotDurable: flag("truncateBeforeSnapshotDurable"),
     noDirFsyncAfterRename: flag("noDirFsyncAfterRename"),
     snapshotInPlace: flag("snapshotInPlace"),
+    noWalTailRepair:
+      value.noWalTailRepair === undefined ? false : flag("noWalTailRepair"),
   };
 }
 
@@ -117,7 +120,7 @@ function printableAscii(value: unknown): value is string {
   );
 }
 
-function parseTrace(value: unknown): Trace {
+function parseTrace(value: unknown): TraceV1 {
   if (!isRecord(value) || value.traceVersion !== 1) {
     throw new ApiError("trace must be a version 1 trace object");
   }
@@ -138,7 +141,7 @@ function parseTrace(value: unknown): Trace {
   if (value.ops.length > MAX_OPS) {
     throw new ApiError(`trace.ops must contain at most ${MAX_OPS} operations`);
   }
-  const ops: Trace["ops"] = [];
+  const ops: TraceV1["ops"] = [];
   value.ops.forEach((op, index) => {
     if (!isRecord(op)) {
       throw new ApiError(`trace.ops[${index}] must be an object`);
@@ -164,7 +167,7 @@ function parseTrace(value: unknown): Trace {
   if (!Array.isArray(value.crashDecisions)) {
     throw new ApiError("trace.crashDecisions must be an array");
   }
-  const crashDecisions: Trace["crashDecisions"] = [];
+  const crashDecisions: TraceV1["crashDecisions"] = [];
   value.crashDecisions.forEach((decision, index) => {
     if (
       !isRecord(decision) ||
@@ -388,6 +391,7 @@ async function handleApi(
           truncateBeforeSnapshotDurable: false,
           noDirFsyncAfterRename: false,
           snapshotInPlace: false,
+          noWalTailRepair: false,
         }),
       });
     } catch (error) {

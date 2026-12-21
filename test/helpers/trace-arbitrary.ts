@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import type { CrashDecision, Op, Trace } from "../../src/types.js";
+import type { CrashDecision, Op, TraceV1 } from "../../src/types.js";
 
 // Only produces Traces that satisfy contract section 7.
 const textArbitrary = fc.string({
@@ -34,7 +34,7 @@ const decisionArbitrary: fc.Arbitrary<CrashDecision> = fc.oneof(
   }),
 );
 
-export const traceArbitrary: fc.Arbitrary<Trace> = fc.record({
+export const traceArbitrary: fc.Arbitrary<TraceV1> = fc.record({
   traceVersion: fc.constant(1 as const),
   seed: fc.option(fc.nat()),
   ops: fc.array(opArbitrary, { maxLength: 40 }),

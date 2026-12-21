@@ -10,6 +10,7 @@ const BUGGY: BugFlags = {
   truncateBeforeSnapshotDurable: false,
   noDirFsyncAfterRename: false,
   snapshotInPlace: false,
+  noWalTailRepair: false,
 };
 
 const config = { maxOps: 6 };

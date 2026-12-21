@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { execute } from "../../src/execute.js";
 import { generateTrace } from "../../src/generator.js";
 import { enumerateCrashes, findFailure } from "../../src/runner.js";
+import { shrink } from "../../src/shrink.js";
 import type { BugFlags } from "../../src/types.js";
 
 const FIXED: BugFlags = {
@@ -10,8 +11,10 @@ const FIXED: BugFlags = {
   truncateBeforeSnapshotDurable: false,
   noDirFsyncAfterRename: false,
   snapshotInPlace: false,
+  noWalTailRepair: false,
 };
 const BUGGY: BugFlags = { ...FIXED, ackBeforeFsync: true };
+const NO_TAIL_REPAIR: BugFlags = { ...FIXED, noWalTailRepair: true };
 
 describe("findFailure", () => {
   it("returns the failing seed with its trace and output", () => {
@@ -59,6 +62,35 @@ describe("findFailure", () => {
     for (const bug of Object.keys(FIXED) as Array<keyof BugFlags>) {
       const flags = { ...FIXED, [bug]: true };
       expect(findFailure(flags, 0, 10000).failure, bug).not.toBeNull();
+    }
+  });
+
+  it("finds and minimizes the torn-tail failure from seed 0", () => {
+    const { failure, seedsTried } = findFailure(NO_TAIL_REPAIR, 0, 10);
+
+    expect(seedsTried).toBe(1);
+    expect(failure?.seed).toBe(0);
+    expect(failure?.output.result).toMatchObject({
+      passed: false,
+      signature: "ACKED_KEY_LOST",
+    });
+    if (failure === null) {
+      return;
+    }
+
+    const minimal = shrink(failure.trace, NO_TAIL_REPAIR, "ACKED_KEY_LOST");
+    expect(minimal.trace.traceVersion).toBe(2);
+    if (minimal.trace.traceVersion === 2) {
+      expect(minimal.trace.cycles.map((cycle) => cycle.ops.length)).toEqual([
+        1, 1,
+      ]);
+      expect(minimal.trace.cycles[0]?.crashDecisions).toEqual([
+        { keep: "torn", tornBytes: 1 },
+      ]);
+      expect(execute(minimal.trace, NO_TAIL_REPAIR).result).toMatchObject({
+        passed: false,
+        signature: "ACKED_KEY_LOST",
+      });
     }
   });
 });

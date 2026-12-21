@@ -41,6 +41,7 @@ const validBugs = {
   truncateBeforeSnapshotDurable: false,
   noDirFsyncAfterRename: false,
   snapshotInPlace: false,
+  noWalTailRepair: false,
 };
 
 const passingTrace = {

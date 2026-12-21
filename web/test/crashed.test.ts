@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { execute } from "../../src/execute.js";
-import type { BugFlags, Trace } from "../../src/types.js";
+import type { BugFlags, TraceV1, TraceV2 } from "../../src/types.js";
 import { deriveCrashedMidWorkload } from "../src/crashed.js";
 
 const BUGS: readonly (keyof BugFlags)[] = [
@@ -9,9 +9,10 @@ const BUGS: readonly (keyof BugFlags)[] = [
   "truncateBeforeSnapshotDurable",
   "noDirFsyncAfterRename",
   "snapshotInPlace",
+  "noWalTailRepair",
 ];
 
-const TRACE_SHAPES: readonly Omit<Trace, "crashBeforeDiskOp">[] = [
+const TRACE_SHAPES: readonly Omit<TraceV1, "crashBeforeDiskOp">[] = [
   {
     traceVersion: 1,
     seed: null,
@@ -57,13 +58,48 @@ describe("deriveCrashedMidWorkload", () => {
           crashBeforeDiskOp <= maxCrashPoint + 1;
           crashBeforeDiskOp += 1
         ) {
-          const trace: Trace = { ...shape, crashBeforeDiskOp };
+          const trace: TraceV1 = { ...shape, crashBeforeDiskOp };
           const output = execute(trace, bugs);
           expect(
             deriveCrashedMidWorkload(trace, output.events, bugs),
             `bugs=${JSON.stringify(bugs)}, crashBeforeDiskOp=${crashBeforeDiskOp}, ops=${shape.ops.map((op) => op.type).join(",")}`,
           ).toBe(output.crashedMidWorkload);
         }
+      }
+    }
+  });
+
+  it("counts workload interruptions but ignores recovery interruptions in v2", () => {
+    const shape: TraceV2 = {
+      traceVersion: 2,
+      seed: null,
+      cycles: [
+        {
+          ops: [{ type: "put", key: "a", value: "1" }],
+          crashBeforeDiskOp: 0,
+          crashDecisions: [],
+          recoveryCrashes: [{ crashBeforeDiskOp: 0, crashDecisions: [] }],
+        },
+      ],
+    };
+    const firstCycle = shape.cycles[0];
+    if (firstCycle === undefined) {
+      throw new Error("Expected one v2 cycle");
+    }
+    for (const bugs of bugCombinations()) {
+      for (
+        let crashBeforeDiskOp = 0;
+        crashBeforeDiskOp <= 3;
+        crashBeforeDiskOp += 1
+      ) {
+        const trace: TraceV2 = {
+          ...shape,
+          cycles: [{ ...firstCycle, crashBeforeDiskOp }],
+        };
+        const output = execute(trace, bugs);
+        expect(deriveCrashedMidWorkload(trace, output.events, bugs)).toBe(
+          output.crashedMidWorkload,
+        );
       }
     }
   });

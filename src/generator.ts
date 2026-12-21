@@ -1,5 +1,5 @@
 import { mulberry32 } from "./prng.js";
-import type { CrashDecision, CrashKeep, Op, Trace } from "./types.js";
+import type { CrashDecision, CrashKeep, Op, Trace, TraceV2 } from "./types.js";
 
 export interface GenConfig {
   maxOps: number;
@@ -26,6 +26,49 @@ export function generateTrace(
   const random = mulberry32(seed);
   const intBetween = (min: number, max: number): number =>
     min + Math.floor(random() * (max - min + 1));
+
+  if (
+    maxOps > 6 &&
+    maxOps >= 2 &&
+    checkpointProbability < 1 &&
+    (seed >>> 0) % 8 === 0
+  ) {
+    const opCount = intBetween(Math.max(2, Math.ceil(maxOps / 2)), maxOps);
+    const laterOps: Op[] = [];
+    let valueCounter = 2;
+    for (let i = 2; i < opCount; i += 1) {
+      if (random() < checkpointProbability) {
+        laterOps.push({ type: "checkpoint" });
+      } else {
+        valueCounter += 1;
+        laterOps.push({
+          type: "put",
+          key: `k${intBetween(0, KEY_COUNT - 1)}`,
+          value: `v${valueCounter}`,
+        });
+      }
+    }
+
+    const trace: TraceV2 = {
+      traceVersion: 2,
+      seed,
+      cycles: [
+        {
+          ops: [{ type: "put", key: "k0", value: "v1" }],
+          crashBeforeDiskOp: 1,
+          crashDecisions: [{ keep: "torn", tornBytes: 1 }],
+          recoveryCrashes: [],
+        },
+        {
+          ops: [{ type: "put", key: "k1", value: "v2" }, ...laterOps],
+          crashBeforeDiskOp: 2,
+          crashDecisions: [],
+          recoveryCrashes: [],
+        },
+      ],
+    };
+    return trace;
+  }
 
   // Between half of maxOps and maxOps, so that default traces are long.
   const opCount = intBetween(Math.ceil(maxOps / 2), maxOps);

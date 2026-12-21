@@ -2,7 +2,7 @@ import type { FakeDisk } from "./disk.js";
 import type { BugFlags } from "./types.js";
 import {
   decodeSnapshot,
-  decodeWalRecords,
+  decodeWalRecordsWithValidLength,
   encodeSnapshot,
   encodeWalRecord,
 } from "./wal-format.js";
@@ -87,11 +87,19 @@ export class KvStore {
     // 2. WAL replay (Contract 9.7): ignore snapshot.tmp
     const walBytes = this.disk.readDurable("wal");
     if (walBytes !== undefined && walBytes.length > 0) {
-      const records = decodeWalRecords(walBytes, {
+      const replay = decodeWalRecordsWithValidLength(walBytes, {
         skipCrcCheck: this.bugs.noCrcCheck,
       });
-      for (const record of records) {
+      for (const record of replay.records) {
         this.state.set(record.key, record.value);
+      }
+      if (replay.hasInvalidTail && !this.bugs.noWalTailRepair) {
+        const validPrefix = walBytes.subarray(0, replay.validLength);
+        this.disk.truncate("wal.tmp");
+        this.disk.write("wal.tmp", validPrefix);
+        this.disk.fsync("wal.tmp");
+        this.disk.rename("wal.tmp", "wal");
+        this.disk.fsyncDir();
       }
     }
 

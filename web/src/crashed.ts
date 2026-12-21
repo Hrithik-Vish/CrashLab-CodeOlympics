@@ -5,6 +5,24 @@ export function deriveCrashedMidWorkload(
   events: readonly Event[],
   bugs: BugFlags,
 ): boolean {
+  if (trace.traceVersion === 2) {
+    return trace.cycles.some((cycle) => {
+      const diskOps = cycle.ops.reduce(
+        (total, op) =>
+          total +
+          (op.type === "put"
+            ? 2
+            : bugs.snapshotInPlace
+              ? 5
+              : bugs.noDirFsyncAfterRename
+                ? 6
+                : 7),
+        0,
+      );
+      return cycle.crashBeforeDiskOp < diskOps;
+    });
+  }
+
   const lastOpIndex = trace.ops.length - 1;
   if (lastOpIndex < 0 || !events.some((event) => event.type === "crash")) {
     return false;

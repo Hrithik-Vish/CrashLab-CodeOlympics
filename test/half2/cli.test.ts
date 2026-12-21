@@ -32,6 +32,12 @@ function crashlabIn(cwd: string, ...args: string[]) {
   return { status: run.status, last, stdout: run.stdout };
 }
 
+function countOps(trace: TraceFile["original"]): number {
+  return trace.traceVersion === 1
+    ? trace.ops.length
+    : trace.cycles.reduce((total, cycle) => total + cycle.ops.length, 0);
+}
+
 async function crashlabInProcess(...args: string[]) {
   const originalArgv = process.argv;
   const originalExitCode = process.exitCode;
@@ -119,7 +125,9 @@ describe("cli", { timeout: 30000 }, () => {
     expect(file.fileVersion).toBe(1);
     expect(file.bugs.ackBeforeFsync).toBe(true);
     expect(file.seed).toBe(Number(match?.[2]));
-    expect(file.minimal?.ops.length).toBe(file.stats.minimalOps);
+    expect(file.minimal === null ? null : countOps(file.minimal)).toBe(
+      file.stats.minimalOps,
+    );
     expect(file.stats.shrinkExecutions).toBe(Number(match?.[6]));
     expect(file.result.passed).toBe(false);
     expect(demo.stdout).toContain("crash before fsync(wal)");
@@ -167,7 +175,7 @@ describe("cli", { timeout: 30000 }, () => {
         readFileSync(join(directory, "out", "stats.json"), "utf8"),
       );
       expect(report.full).toBe(full);
-      expect(report.bugs).toHaveLength(5);
+      expect(report.bugs).toHaveLength(6);
     }
   });
 
@@ -188,11 +196,11 @@ describe("cli", { timeout: 30000 }, () => {
   });
 
   it("allows checkpoint traces with --ops 6", () => {
-    expect(
-      generateTrace(0, { maxOps: 6 }).ops.some(
-        (op) => op.type === "checkpoint",
-      ),
-    ).toBe(true);
+    const trace = generateTrace(0, { maxOps: 6 });
+    expect(trace.traceVersion).toBe(1);
+    if (trace.traceVersion === 1) {
+      expect(trace.ops.some((op) => op.type === "checkpoint")).toBe(true);
+    }
     const run = crashlab(
       "--exhaustive",
       "--fixed",

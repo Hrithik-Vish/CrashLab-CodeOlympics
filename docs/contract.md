@@ -1,8 +1,8 @@
 # CrashLab Contract
 
-**Contract version:** 1.4.0
+**Contract version:** 1.5.0
 **Last updated:** 2026-12-21
-**Status:** Version 1.4.0 was approved by the user; the co-owner confirmed D-028 through WhatsApp.
+**Status:** Version 1.5.0 was approved by the user; co-owner acknowledgement was confirmed.
 
 ---
 
@@ -28,7 +28,7 @@ Databases protect against power loss by writing every change to a **write-ahead 
 
 1. Simulates a computer with a fake disk that can lose or tear unsaved writes at any moment.
 2. Runs a tiny key-value database (with a WAL) on that fake disk. The database has bugs planted on purpose (switchable by flags).
-3. Runs thousands of random workloads, each ending in a simulated crash, then recovers the database and checks one rule.
+3. Runs seeded workloads with one or more simulated crashes, recovers the database, and checks its invariants after every successful recovery.
 4. When the rule is broken, **shrinks** the failing run to the fewest steps that still fail.
 5. Saves the failing run as a JSON file (`trace.json`) that a UI can replay later.
 
@@ -36,7 +36,7 @@ Databases protect against power loss by writing every change to a **write-ahead 
 
 ### 1.1 The invariant (the one rule that is checked)
 
-> If the database acknowledged (acked) a `put`, then after a crash and recovery the key MUST hold that value (or the value of a later put that was in flight at the crash). No key or value may appear that no operation wrote.
+> If the database acknowledged (acked) a `put`, then after every recovery the key MUST hold that value or the value of a later put that was in flight at that crash. No key or value may appear that no operation wrote. Once a recovery exposes a key/value, each later recovery MUST preserve it unless a later put for that key changes it. An unacked put may or may not survive its first crash; once a recovery has shown whether it survived, subsequent recoveries must not make it appear or disappear absent a later put for that key.
 
 ### 1.2 The 60-second demo (target behavior)
 
@@ -63,7 +63,7 @@ Databases protect against power loss by writing every change to a **write-ahead 
 | **Op** | One workload step: a `put` or a `checkpoint`. |
 | **Disk op** | One call to the fake disk: `write`, `fsync`, `rename`, `fsyncDir`, `truncate`. |
 | **diskSeq** | 0-based counter of disk ops within one `execute` call. |
-| **Trace** | Explicit, complete description of one run (section 7). No randomness is used when executing it. |
+| **Trace** | Explicit, complete description of one run (section 7). Version 1 has one crash; version 2 has ordered crash/recovery cycles. No randomness is used when executing it. |
 | **Seed** | An integer that the generator turns into a Trace. |
 | **Signature** | One of the closed set of failure names (section 7). |
 | **Shrinking** | Editing a failing Trace to make it smaller while it still fails with the same signature. |
@@ -74,9 +74,8 @@ Databases protect against power loss by writing every change to a **write-ahead 
 
 ## 3. Scope
 
-**In scope:** fake disk, WAL key-value database with 5 switchable bugs, checker, trace format, seeded generator, runner, shrinker, stats, CLI (`--demo`), tests, README, demo video.
-
-**Out of scope for now:** the UI / timeline viewer (to be built later on top of `trace.json`, section 11), multiple crashes per run, crashes during recovery, concurrency, real file I/O, network, bit rot, directories, permissions.
+**In scope:** fake disk, WAL key-value database with 6 switchable bugs, checker, trace versions 1 and 2, seeded generator, runner, shrinker, stats, CLI (`--demo`), tests, README, demo video. Version 2 traces support repeated crash/recovery cycles and crashes during recovery.
+**Out of scope for now:** concurrency, real file I/O, network, bit rot, directories, permissions.
 
 ---
 
@@ -174,8 +173,8 @@ CrashLab/                (repository root)
 
 ## 6. Naming (closed lists)
 
-- **Bug flag names** (exactly these, camelCase): `ackBeforeFsync`, `noCrcCheck`, `truncateBeforeSnapshotDurable`, `noDirFsyncAfterRename`, `snapshotInPlace`.
-- **File names on the fake disk** (exactly these three): `wal`, `snapshot`, `snapshot.tmp`.
+- **Bug flag names** (exactly these, camelCase): `ackBeforeFsync`, `noCrcCheck`, `truncateBeforeSnapshotDurable`, `noDirFsyncAfterRename`, `snapshotInPlace`, `noWalTailRepair`.
+- **File names on the fake disk** (exactly these four): `wal`, `snapshot`, `snapshot.tmp`, `wal.tmp`.
 - **Failure signatures** (exactly these five): `ACKED_KEY_LOST`, `STALE_VALUE`, `CORRUPT_VALUE`, `PHANTOM_KEY`, `RECOVERY_CRASHED`.
 - **Event types** (exactly these eight): `write`, `fsync`, `rename`, `fsyncDir`, `truncate`, `ack`, `crash`, `recover`.
 
@@ -189,7 +188,7 @@ Adding to any closed list requires a contract change.
 
 ```ts
 // ===== Names =====
-export type FileName = "wal" | "snapshot" | "snapshot.tmp";
+export type FileName = "wal" | "snapshot" | "snapshot.tmp" | "wal.tmp";
 
 // ===== Workload =====
 // key:   1-64 chars, printable ASCII (0x20-0x7E)
@@ -207,13 +206,36 @@ export interface CrashDecision {
 }
 
 // ===== Trace: the complete, explicit description of one run =====
-export interface Trace {
+export interface TraceV1 {
   traceVersion: 1;
   seed: number | null;           // seed that generated it; null if hand-written
   ops: Op[];
   crashBeforeDiskOp: number;     // integer >= 0 (section 8.2)
   crashDecisions: CrashDecision[]; // index i applies to the i-th pending op at crash time
 }
+
+// One cycle runs ops, crashes once, then recovers. Recovery interruptions
+// restart recovery from the durable disk state before the next cycle begins.
+export interface RecoveryCrash {
+  crashBeforeDiskOp: number;
+  crashDecisions: CrashDecision[];
+}
+
+export interface TraceCycle {
+  ops: Op[];
+  crashBeforeDiskOp: number;
+  crashDecisions: CrashDecision[];
+  recoveryCrashes: RecoveryCrash[];
+}
+
+export interface TraceV2 {
+  traceVersion: 2;
+  seed: number | null;
+  // At least one cycle; later cycles start after the previous successful recovery.
+  cycles: TraceCycle[];
+}
+
+export type Trace = TraceV1 | TraceV2;
 
 // ===== Bugs (true = bug is ACTIVE; all false = correct database) =====
 export interface BugFlags {
@@ -222,6 +244,7 @@ export interface BugFlags {
   truncateBeforeSnapshotDurable: boolean;
   noDirFsyncAfterRename: boolean;
   snapshotInPlace: boolean;
+  noWalTailRepair: boolean;
 }
 
 // ===== Failures =====
@@ -253,7 +276,7 @@ export interface CrashOutcome {
 
 interface EventBase {
   i: number;                // 0-based index over ALL events in this run, no gaps
-  opIndex: number | null;   // index into trace.ops that caused it; null for crash/recover
+  opIndex: number | null;   // index in flattened workload ops; null for crash/recover
 }
 
 export type Event =
@@ -270,7 +293,7 @@ export type Event =
 export interface ExecuteOutput {
   events: Event[];
   result: Result;
-  crashedMidWorkload: boolean; // true if the crash fired before the last op finished
+  crashedMidWorkload: boolean; // true if a workload op, not recovery, was interrupted
 }
 
 // ===== Saved file for the UI / demo (section 11) =====
@@ -285,7 +308,7 @@ export interface TraceFile {
   stats: {
     seedsTried: number;
     shrinkExecutions: number;
-    originalOps: number;
+    originalOps: number;     // total workload ops across cycles
     minimalOps: number | null;
   };
 }
@@ -303,7 +326,7 @@ export function execute(trace: Trace, bugs: BugFlags): ExecuteOutput;
 ```
 
 - MUST be **pure and deterministic**: same `(trace, bugs)` always gives deep-equal output. No global state; every call builds a fresh disk and database.
-- MUST NOT throw for a Trace that satisfies section 7. Errors inside the simulated database (e.g. recovery failing) are reported as `RECOVERY_CRASHED`, not thrown.
+- MUST NOT throw for a Trace that satisfies section 7. Errors inside the simulated database (e.g. recovery failing) are reported as `RECOVERY_CRASHED`, not thrown. Planned version 2 recovery interruptions are not errors.
 - MUST NOT mutate its arguments.
 - If the Trace violates section 7 (e.g. negative `crashBeforeDiskOp`, key longer than 64, empty `ops` is allowed), `execute` MUST throw `new Error("INVALID_TRACE: <reason>")`.
 - Should run in well under 5 ms for a 200-op trace (target, not binding).
@@ -317,7 +340,19 @@ export function execute(trace: Trace, bugs: BugFlags): ExecuteOutput;
 5. Recover: build a new `KvStore` from the **durable** disk state (section 9.7), emit one `recover` event. If recovery throws, `ok: false` and `error` is the error message.
 6. Run the checker (section 9.8) and return `{ events, result, crashedMidWorkload }`.
 
-There is exactly **one crash per run** and **no crash during recovery.** Because the crash check happens *before* a disk op, a crash can fall between any two disk ops, including between an `ack` and the following `fsync`.
+Version 1 has exactly **one crash per run** and **no crash during recovery**, preserving its original execution order. Because the crash check happens *before* a disk op, a crash can fall between any two disk ops, including between an `ack` and the following `fsync`.
+
+Version 1 compatibility: every v1 trace MUST have events identical to the pre-v1.5.0 implementation through and including its first `crash` event. If recovery finds no invalid WAL tail, its entire event log MUST be identical. If recovery finds an invalid tail and `noWalTailRepair` is false, only the repair events and their effect on later event/disk sequence numbers may differ; pass/fail, failure signature, and recovered state MUST match the pre-v1.5.0 implementation. With `noWalTailRepair` true, v1 event logs MUST match the pre-v1.5.0 implementation exactly. `crashedMidWorkload` is derived from workload execution only; repair disk operations MUST NOT affect it.
+
+### 8.2.1 Version 2 execution
+
+Version 2 is an ordered list of cycles. The first cycle starts with a fresh disk and store. Each cycle runs its `ops` in order, checking `crashBeforeDiskOp` relative to the disk ops issued by those ops (including the boundary after the last op). At the selected boundary, stop the current op if unfinished, resolve pending disk operations using that cycle's `crashDecisions`, and emit a `crash` event. Then recover.
+
+Each entry in `recoveryCrashes` interrupts one recovery attempt. Its `crashBeforeDiskOp` is relative to disk ops issued by that attempt. On interruption, resolve pending operations with its `crashDecisions`, emit a `crash` event, discard recovery's in-memory state, and restart recovery from durable state. The list is exhausted before a final uninterrupted recovery attempt. A planned recovery interruption MUST target a disk-op boundary the recovery attempt reaches; otherwise the Trace is invalid. An intentional recovery interruption is not a recovery error and does not by itself produce `RECOVERY_CRASHED`.
+
+After recovery succeeds, emit `recover` with the recovered state and begin the next cycle using the recovered durable disk. The final cycle also ends with a successful recovery. `diskSeq` remains a single increasing counter for the entire `execute` call. `opIndex` is the index in the flattened sequence of all cycle ops. A recovery attempt interrupted by a planned crash emits no `recover` event; only successful recoveries and unplanned recovery errors do.
+
+For version 2, `crashedMidWorkload` is true if a cycle's crash interrupts an unfinished workload op. A crash at the boundary after all that cycle's ops, or a crash during recovery, does not set it. It is the OR of this condition across all cycles.
 
 ### 8.3 Half 2 public APIs
 
@@ -340,8 +375,8 @@ export interface ExhaustiveFailure { trace: Trace; output: ExecuteOutput; }
 export interface ExhaustiveResult {
   crashPoints: number; cases: number; failure: ExhaustiveFailure | null;
 }
-export function enumerateCrashes(trace: Trace, bugs: BugFlags): ExhaustiveResult;
-// Requires 1-6 ops. Covers every disk-op boundary, including after the final op,
+export function enumerateCrashes(trace: TraceV1, bugs: BugFlags): ExhaustiveResult;
+// Version 1 only. Requires 1-6 ops. Covers every disk-op boundary, including after the final op,
 // and every all/none choice plus every legal torn prefix for each pending write.
 
 // src/shrink.ts
@@ -353,7 +388,7 @@ export function shrink(
 // MUST terminate within maxExecutions calls to execute().
 ```
 
-Deleting ops renumbers disk ops, so a `crashBeforeDiskOp` that was valid before a deletion may point at a different moment afterward. `shrink` SHOULD re-map `crashBeforeDiskOp` after each deletion (for example using `opIndex` and `diskSeq` from the events of the failing run). Correctness does not depend on the re-mapping: a change is kept only if `execute` still fails with the same signature.
+Deleting ops renumbers disk ops, so a `crashBeforeDiskOp` that was valid before a deletion may point at a different moment afterward. `shrink` SHOULD re-map crash points after each deletion (for example using `opIndex` and `diskSeq` from the events of the failing run). It MUST preserve the trace version and the same failure signature. Correctness does not depend on the re-mapping: a change is kept only if `execute` still fails with the same signature.
 
 ### 8.4 Half 1 module-level behavior
 
@@ -464,11 +499,23 @@ Reads **only** the durable disk state.
    c. If `crc32(payload) !== crc`: stop.
    d. Read `keyLen`. If `2 + keyLen > payloadLen`: stop.
    e. Decode key and value as UTF-8 (non-fatal decoding; invalid bytes become U+FFFD). Set `map[key] = value`. Advance by `8 + payloadLen`.
-3. Return the map.
+3. If WAL replay stopped because the remaining WAL bytes are not a complete, CRC-valid record (including an invalid key-length field), remember the offset of the last complete valid record as `validLength`. A fully consumed WAL has no invalid tail.
+4. If there is an invalid tail and `noWalTailRepair` is false, durably replace `wal` with the bytes `[0, validLength)` in this exact order:
+   a. `disk.truncate("wal.tmp")`.
+   b. `disk.write("wal.tmp", validPrefixBytes)` in one write.
+   c. `disk.fsync("wal.tmp")`.
+   d. `disk.rename("wal.tmp", "wal")`.
+   e. `disk.fsyncDir()`.
+   Recovery MUST NOT return successfully until step e completes. The repair MUST preserve all bytes in the valid prefix and MUST NOT write or remove `wal` before step d. `noDirFsyncAfterRename` does not suppress step e; that bug applies only to checkpoint renames.
+5. Return the map.
 
 **With `noCrcCheck`:** step 2c is skipped (everything else is unchanged).
 
-`snapshot.tmp` is ignored by recovery.
+**With `noWalTailRepair`:** an invalid tail is ignored for replay exactly as before this contract version, but `wal` is left untouched and no repair disk operations or events are emitted.
+
+`snapshot.tmp` and `wal.tmp` are ignored by recovery. A pre-existing `wal.tmp` is truncated and reused only when an invalid WAL tail requires repair.
+
+**Crash safety of repair.** The original `wal` remains durable until the rename. Before that rename, crashes can leave any prefix/tear of `wal.tmp` but cannot damage `wal`; retrying recovery truncates and rewrites `wal.tmp`. At the rename, the fake disk applies either the complete old `wal` or the complete valid-prefix replacement, never a partial rename. Crashes before `fsyncDir` may therefore retain either version; both replay to the same map. Recovery always retries from durable state after an interruption. This ordering MUST NOT lose any complete valid WAL record at any modeled crash boundary.
 
 ### 9.8 Checker
 
@@ -477,16 +524,20 @@ Inputs (all derived inside `execute`):
 - `acked`: list of `(key, value)` from `ack` events, in order. `lastAcked[key]` = the value of the latest ack for that key.
 - `startedPuts`: every put whose processing **began** (including the one in flight at the crash). `startedKeys` = their keys; `startedValues[key]` = set of their values.
 - `inFlight`: the put that began but emitted no `ack` because the crash fired during it; otherwise none.
-- `recovered`: the map from recovery, or an error.
+- `recovered`: the map from a successful recovery, or an unplanned recovery error.
 
 Rules, evaluated in this order; **the first that fires is the result**. Within one rule, choose the lexicographically smallest key.
 
 1. Recovery threw → `RECOVERY_CRASHED` (`key: null`).
 2. A recovered key not in `startedKeys` → `PHANTOM_KEY`.
 3. A recovered `(key, v)` with `v` not in `startedValues[key]` → `CORRUPT_VALUE`.
-4. A recovered `(key, v)` with `v !== lastAcked[key]` and not equal to the in-flight put's value for that key → `STALE_VALUE`.
+4. A recovered `(key, v)` with `v !== lastAcked[key]` and not equal to the in-flight put's value for that key → `STALE_VALUE`. For version 2, a value already present for that key in the previous successful recovery is also allowed if no put for that key has been acknowledged since that recovery.
 5. A key in `lastAcked` missing from `recovered` → `ACKED_KEY_LOST`.
 6. Otherwise `{ passed: true }`.
+
+For version 1, apply these rules exactly once, preserving the original verdict.
+
+For version 2, apply these rules after every successful recovery using the puts/acks seen up to that point and the put interrupted by that cycle's crash. Then compare each successful recovery with the previous successful recovery. A previously present key MUST remain present with the same value unless the current value is one written by a put for that key that began since the previous successful recovery. A previously absent key may appear only with a value written by a put for that key that began since the previous successful recovery. A value from an unacked put may first appear at a recovery; once observed, it is subject to this same continuity rule. This continuity check follows rules 1 to 6 and uses `STALE_VALUE` for a changed or missing previously observed value; within a rule, choose the lexicographically smallest key.
 
 Only the `signature` is used by Half 2 for logic; `message` is for humans.
 
@@ -510,7 +561,7 @@ export function mulberry32(seed: number): () => number {
 }
 ```
 
-- Generator defaults (Half 2 MAY tune these; tuning is not a contract change unless a type changes): keys `"k0"`..`"k7"`; values `"v" + counter` (unique per trace); 10% checkpoints; `crashBeforeDiskOp` drawn uniformly from `[0, 3 * ops.length]`; one `CrashDecision` per index `0..7`, `keep` chosen from all/none/torn, `tornBytes` random in `[1, 20]`.
+- Generator defaults (Half 2 MAY tune these; tuning is not a contract change unless a type changes): keys `"k0"`..`"k7"`; values `"v" + counter` (unique per trace); 10% checkpoints; version 2 traces include multiple cycles and may include recovery interruptions; each cycle's `crashBeforeDiskOp` is drawn uniformly from `[0, 3 * cycle.ops.length]`; one `CrashDecision` per index `0..7`, `keep` chosen from all/none/torn, `tornBytes` random in `[1, 20]`. The generator MUST produce cases capable of exposing a torn WAL tail followed by a later acknowledged put.
 - Tuning goal (not binding): bug `ackBeforeFsync` should fail on about 10 to 30 percent of seeds; bugs 3 to 5 may be rarer.
 
 ---
@@ -520,6 +571,8 @@ export function mulberry32(seed: number): () => number {
 ### 11.1 `out/trace.json`
 
 A `TraceFile` (section 7), pretty-printed JSON with 2-space indent, UTF-8. Written by the CLI. The future UI reads only this file.
+
+The `fileVersion` remains 1. Already-saved TraceFiles MUST continue to load and display using their stored `events`; a viewer MUST NOT need to execute the stored trace to display it. V1 `original` and `minimal` traces remain valid. When an older TraceFile has only the five pre-v1.5.0 bug flags, its missing `noWalTailRepair` value is treated as false for display and execution.
 
 ### 11.2 Hand-written trace example (also fixture `fixtures/bug1-ack-before-fsync.json`)
 
@@ -600,11 +653,11 @@ Run as `npx tsx src/cli.ts [options]` (and as `crashlab` via `package.json` `bin
 | `--seeds <n>` | How many seeds to try, starting at 0. | 10000 |
 | `--ops <n>` | `maxOps` for the generator. | 200 |
 | `--out <path>` | Where to write the `TraceFile`. | `out/trace.json` |
-| `--stats` | For each of the 5 bugs, run seeds until the first failure (at most `--seeds`), print the stats table and write `out/stats.json` (section 11.4). | off |
+| `--stats` | For each of the 6 bugs, run seeds until the first failure (at most `--seeds`), print the stats table and write `out/stats.json` (section 11.4). | off |
 | `--full` | Only with `--stats`: run all `--seeds` seeds per bug, so the failure rate is measured. | off |
-| `--exhaustive` | Enumerate every crash point and legal pending-operation outcome for a generated trace of 1-6 ops. Requires `--fixed`, `--seed`, and `--ops` from 1 to 6. | off |
+| `--exhaustive` | Enumerate every crash point and legal pending-operation outcome for a generated version 1 trace of 1-6 ops. Requires `--fixed`, `--seed`, and `--ops` from 1 to 6. | off |
 
-`--exhaustive` cannot be combined with `--demo`, `--bug`, `--stats`, or `--full`. It does not write a TraceFile. It prints `EXHAUSTIVE: <PASS|FAIL> cases=<n> crashPoints=<n>` and then the standard `RESULT:` line. On failure, the result signature is from the first failing combination. `crashPoints` includes the boundary after the final disk operation. Every pending operation is tested with `all`, `none`, and `torn`; writes enumerate every legal torn prefix length from 1 through `L - 1`, while a write shorter than 2 bytes and a torn truncate or rename follow the contract's none behavior.
+`--exhaustive` cannot be combined with `--demo`, `--bug`, `--stats`, or `--full`. It does not write a TraceFile. It prints `EXHAUSTIVE: <PASS|FAIL> cases=<n> crashPoints=<n>` and then the standard `RESULT:` line. On failure, the result signature is from the first failing combination. `crashPoints` includes the boundary after the final disk operation. Every pending operation is tested with `all`, `none`, and `torn`; writes enumerate every legal torn prefix length from 1 through `L - 1`, while a write shorter than 2 bytes and a torn truncate or rename follow the contract's none behavior. Exhaustive enumeration is version 1 only.
 
 **Demo flow:** find the first failing seed (or use `--seed`), print it, shrink, print "N ops -> M ops", print the failure signature, write the `TraceFile`, print the command to rerun with `--fixed`. With `--demo --fixed --seed <n>`: run that seed with all flags false and print PASS.
 
@@ -637,13 +690,16 @@ Other output text (banners, colors) is free-form and NOT part of the contract.
 
 1. Disk: `fsync` makes only that file's pending writes/truncates durable; `fsyncDir` makes only renames durable; crash `none`/`all`/`torn` behave per 9.2 (including zero-filled torn tail and the `tornBytes` clamping rule).
 2. WAL and snapshot encode/decode round-trip; torn and CRC-damaged records stop replay.
-3. One fixture per bug flag (5 fixtures) that fails with that flag on and the expected signature, and passes with all flags off. (Bugs 4 and 5 are stretch; their fixtures are required only if those bugs are implemented.)
+3. One fixture per bug flag (6 fixtures) that fails with that flag on and the expected signature, and passes with all flags off. (Bugs 4 and 5 are stretch; their fixtures are required only if those bugs are implemented.)
 4. `execute` is deterministic (run twice, deep-equal) and does not mutate its input.
 5. Every checker rule 1 to 6 (section 9.8) fires on a hand-made scenario.
+6. WAL-tail repair is tested for every repair disk-op boundary, including torn temp writes; interrupted repair leaves a `wal.tmp` that is safely reused; no repair operations occur when the WAL has no invalid tail; no modeled crash point loses a complete valid WAL prefix.
+7. V1 compatibility is tested over many seeds and bug-flag combinations: events through the first crash always match the pre-v1.5.0 implementation; full logs match when no invalid tail exists; otherwise verdict, signature, and recovered state match; `noWalTailRepair: true` reproduces old logs exactly.
+8. V2 checks invariants after every successful recovery, permits an unacked put to survive or be lost at its first crash, and rejects later appearance/disappearance of an observed value without a subsequent put changing that key. Test `crashedMidWorkload` to ensure repair events do not change it.
 
 **Half 2 MUST have tests proving:**
 
-1. `generateTrace(seed)` is deterministic and always satisfies section 7.
+1. `generateTrace(seed)` is deterministic and always satisfies section 7; seeded traces exercise multiple crash/recovery cycles and recovery interruptions.
 2. `shrink` against the real `execute`: the result still fails with the same signature, has `<=` the original ops, and terminates within `maxExecutions`.
 3. `findFailure` with all flags false finds nothing over 2000 seeds (after Checkpoint 1).
 4. CLI `--demo` exits 0 and prints a valid final `RESULT:` line.
@@ -657,7 +713,7 @@ Other output text (banners, colors) is free-form and NOT part of the contract.
 
 Rules: the Trace arbitrary (in `test/helpers/`) MUST only produce Traces that satisfy section 7 (keys and values are printable ASCII, 1 to 64 chars). Every `fc.assert` MUST pass a fixed `seed` and a `numRuns` of at most 200 so CI is reproducible and fast. fast-check's own shrinking only reduces test counterexamples; it is unrelated to CrashLab's shrinker.
 
-**Definition of done (whole project):** `npm test` passes; `crashlab --demo` finds a failure for `ackBeforeFsync`, shrinks it, writes `out/trace.json`, and `crashlab --demo --fixed --seed <that seed>` passes; bugs 1 to 3 are each found by some seed; README exists with the stats table and a limitations section.
+**Definition of done (whole project):** `npm test` passes; `crashlab --demo` finds a failure for `ackBeforeFsync`, shrinks it, writes `out/trace.json`, and `crashlab --demo --fixed --seed <that seed>` passes; bugs 1 to 3 and `noWalTailRepair` are each found by some seed; README exists with the stats table and a limitations section.
 
 ---
 
@@ -673,7 +729,7 @@ See `docs/work-distribution.md` for timing. Each checkpoint requires **both** te
 
 ## 15. Known limitations (will go in the README)
 
-Simple disk model only (append-only files, three file names, no directories, no bit rot, no metadata semantics beyond `rename`); single-threaded; one crash per run; no crash during recovery; finds bugs but does not prove their absence; coverage limited to the crash points and tears modeled; the disk tracks data by file name, not by file identity (no open handles, no inode reuse after a rename over an existing file).
+Simple disk model only (append-only files, four file names, no directories, no bit rot, no metadata semantics beyond `rename`); single-threaded; version 1 traces have one crash and no crash during recovery; version 2 crash points and tears are limited to those modeled; finds bugs but does not prove their absence; the disk tracks data by file name, not by file identity (no open handles, no inode reuse after a rename over an existing file).
 
 ---
 
@@ -711,6 +767,7 @@ Simple disk model only (append-only files, three file names, no directories, no 
 | D-026 | 2026-12-18 | User | Correct D-025's version increment to MINOR (1.3.0); extend exhaustive generated traces to a maximum of 6 ops for more checkpoint coverage; register `src/story.ts` and `demo/trace-viewer.html` in the layout. Co-owner acknowledgement is pending. | Half 2 |
 | D-027 | 2026-12-18 | User | Amend D-011 narrowly: the zero-dependency static viewer for the existing TraceFile is in scope; richer UI work remains out of scope. | Half 2 |
 | D-028 | 2026-12-21 | User and co-owner | Add pinned coverage and mutation-testing dev dependencies and reproducible verification scripts/reports (sections 5.2 and 17); co-owner acknowledgement was confirmed through WhatsApp. | all |
+| D-029 | 2026-12-21 | User | Add v2 traces for multiple crash/recovery cycles and recovery interruptions; repair invalid WAL tails copy-on-write through `wal.tmp`; preserve valid WAL prefix; add `noWalTailRepair`; check state continuity after each recovery; preserve v1 trace semantics and saved TraceFile display with the explicit event-log compatibility rules in sections 8, 9.7-9.8, and 11.1. | Half 1, Half 2 |
 
 ### Open questions (do NOT guess; resolve and log)
 

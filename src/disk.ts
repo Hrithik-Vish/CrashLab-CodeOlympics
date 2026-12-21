@@ -36,6 +36,10 @@ export class FakeDisk {
     return this.nextDiskSeq;
   }
 
+  public setCrashBeforeDiskOp(crashBeforeDiskOp: number | null): void {
+    this.crashBeforeDiskOp = crashBeforeDiskOp;
+  }
+
   public getEvents(): Event[] {
     return this.events;
   }

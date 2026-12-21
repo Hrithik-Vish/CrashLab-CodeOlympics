@@ -2,7 +2,7 @@ import type { GenConfig } from "./generator.js";
 import { DEFAULT_GEN_CONFIG } from "./generator.js";
 import { findFailure } from "./runner.js";
 import { shrink } from "./shrink.js";
-import type { BugFlags, FailureSignature } from "./types.js";
+import type { BugFlags, FailureSignature, Trace } from "./types.js";
 
 // Format of out/stats.json, contract section 11.4.
 export interface BugStats {
@@ -33,7 +33,14 @@ const BUG_NAMES: readonly (keyof BugFlags)[] = [
   "truncateBeforeSnapshotDurable",
   "noDirFsyncAfterRename",
   "snapshotInPlace",
+  "noWalTailRepair",
 ];
+
+function countOps(trace: Trace): number {
+  return trace.traceVersion === 1
+    ? trace.ops.length
+    : trace.cycles.reduce((total, cycle) => total + cycle.ops.length, 0);
+}
 
 function countFailures(
   bugs: BugFlags,
@@ -66,6 +73,7 @@ function statsFor(
     truncateBeforeSnapshotDurable: false,
     noDirFsyncAfterRename: false,
     snapshotInPlace: false,
+    noWalTailRepair: false,
   };
   bugs[bug] = true;
 
@@ -97,8 +105,8 @@ function statsFor(
   if (failure !== null && !failure.output.result.passed) {
     const { signature } = failure.output.result;
     const shrunk = shrink(failure.trace, bugs, signature);
-    const originalOps = failure.trace.ops.length;
-    const minimalOps = shrunk.trace.ops.length;
+    const originalOps = countOps(failure.trace);
+    const minimalOps = countOps(shrunk.trace);
     stats.firstFailingSeed = failure.seed;
     stats.seedsToFirstFailure = seedsTried;
     stats.signature = signature;

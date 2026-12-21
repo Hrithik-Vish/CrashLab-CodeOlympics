@@ -12,15 +12,26 @@ const FIXED: BugFlags = {
   truncateBeforeSnapshotDurable: false,
   noDirFsyncAfterRename: false,
   snapshotInPlace: false,
+  noWalTailRepair: false,
 };
 
 function expectValid(trace: Trace, maxOps: number): void {
-  expect(trace.traceVersion).toBe(1);
-  expect(trace.ops.length).toBeGreaterThanOrEqual(Math.ceil(maxOps / 2));
-  expect(trace.ops.length).toBeLessThanOrEqual(maxOps);
-
+  const cycles =
+    trace.traceVersion === 1
+      ? [
+          {
+            ops: trace.ops,
+            crashBeforeDiskOp: trace.crashBeforeDiskOp,
+            crashDecisions: trace.crashDecisions,
+            recoveryCrashes: [],
+          },
+        ]
+      : trace.cycles;
+  const ops = cycles.flatMap((cycle) => cycle.ops);
+  expect(ops.length).toBeGreaterThanOrEqual(Math.ceil(maxOps / 2));
+  expect(ops.length).toBeLessThanOrEqual(maxOps);
   const values: string[] = [];
-  for (const op of trace.ops) {
+  for (const op of ops) {
     if (op.type === "put") {
       expect(op.key).toMatch(/^k[0-7]$/);
       expect(op.value).toMatch(PRINTABLE);
@@ -29,18 +40,19 @@ function expectValid(trace: Trace, maxOps: number): void {
   }
   expect(values).toEqual(values.map((_, i) => `v${i + 1}`));
 
-  expect(Number.isInteger(trace.crashBeforeDiskOp)).toBe(true);
-  expect(trace.crashBeforeDiskOp).toBeGreaterThanOrEqual(0);
-  expect(trace.crashBeforeDiskOp).toBeLessThanOrEqual(3 * trace.ops.length);
+  for (const cycle of cycles) {
+    expect(Number.isInteger(cycle.crashBeforeDiskOp)).toBe(true);
+    expect(cycle.crashBeforeDiskOp).toBeGreaterThanOrEqual(0);
+    expect(cycle.crashBeforeDiskOp).toBeLessThanOrEqual(3 * cycle.ops.length);
 
-  expect(trace.crashDecisions).toHaveLength(8);
-  for (const decision of trace.crashDecisions) {
-    expect(["all", "none", "torn"]).toContain(decision.keep);
-    if (decision.keep === "torn") {
-      expect(decision.tornBytes).toBeGreaterThanOrEqual(1);
-      expect(decision.tornBytes).toBeLessThanOrEqual(20);
-    } else {
-      expect(decision).not.toHaveProperty("tornBytes");
+    for (const decision of cycle.crashDecisions) {
+      expect(["all", "none", "torn"]).toContain(decision.keep);
+      if (decision.keep === "torn") {
+        expect(decision.tornBytes).toBeGreaterThanOrEqual(1);
+        expect(decision.tornBytes).toBeLessThanOrEqual(20);
+      } else {
+        expect(decision).not.toHaveProperty("tornBytes");
+      }
     }
   }
 }
@@ -70,14 +82,20 @@ describe("generateTrace", () => {
   });
 
   it("gives different traces for different seeds", () => {
-    expect(generateTrace(1).ops).not.toEqual(generateTrace(2).ops);
+    expect(generateTrace(1)).not.toEqual(generateTrace(2));
   });
 
   it("follows checkpointProbability", () => {
     const none = generateTrace(5, { checkpointProbability: 0 });
-    expect(none.ops.every((op) => op.type === "put")).toBe(true);
+    const noneOps =
+      none.traceVersion === 1
+        ? none.ops
+        : none.cycles.flatMap((cycle) => cycle.ops);
+    expect(noneOps.every((op) => op.type === "put")).toBe(true);
     const all = generateTrace(5, { checkpointProbability: 1 });
-    expect(all.ops.every((op) => op.type === "checkpoint")).toBe(true);
+    if (all.traceVersion === 1) {
+      expect(all.ops.every((op) => op.type === "checkpoint")).toBe(true);
+    }
   });
 
   it("uses a strict checkpoint probability boundary", () => {
@@ -89,7 +107,10 @@ describe("generateTrace", () => {
       checkpointProbability: boundary,
     });
 
-    expect(trace.ops[0]?.type).toBe("put");
+    expect(trace.traceVersion).toBe(1);
+    if (trace.traceVersion === 1) {
+      expect(trace.ops[0]?.type).toBe("put");
+    }
   });
 
   it("keeps varied generated workloads valid and executable", () => {
@@ -117,6 +138,24 @@ describe("generateTrace", () => {
         });
         expect(execute(trace, FIXED).result).toEqual({ passed: true });
       }
+    }
+  });
+
+  it("generates a multi-crash WAL-tail scenario from a seed", () => {
+    const trace = generateTrace(0);
+    expect(trace.traceVersion).toBe(2);
+    if (trace.traceVersion === 2) {
+      expect(trace.cycles).toHaveLength(2);
+      expect(trace.cycles[0]?.crashBeforeDiskOp).toBe(1);
+      expect(trace.cycles[0]?.crashDecisions[0]).toEqual({
+        keep: "torn",
+        tornBytes: 1,
+      });
+      expect(trace.cycles[1]?.ops[0]).toEqual({
+        type: "put",
+        key: "k1",
+        value: "v2",
+      });
     }
   });
 });

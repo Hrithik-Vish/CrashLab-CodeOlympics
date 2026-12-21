@@ -10,6 +10,7 @@ const ALL_OFF: BugFlags = {
   truncateBeforeSnapshotDurable: false,
   noDirFsyncAfterRename: false,
   snapshotInPlace: false,
+  noWalTailRepair: false,
 };
 
 interface Fixture {

@@ -11,6 +11,7 @@ import type {
 } from "../../src/types.js";
 import type { TraceOrigin } from "./app-state.js";
 import { deriveCrashedMidWorkload } from "./crashed.js";
+import { getTraceOpCount, getTraceOps, isTrace } from "./trace-utils.js";
 
 interface ReplayProps {
   traceFile: TraceFile | null;
@@ -29,8 +30,11 @@ const BUG_KEYS = [
   "noDirFsyncAfterRename",
   "snapshotInPlace",
 ] as const satisfies readonly (keyof BugFlags)[];
+const NEW_BUG_KEYS = [
+  "noWalTailRepair",
+] as const satisfies readonly (keyof BugFlags)[];
 
-const FILE_NAMES = ["wal", "snapshot", "snapshot.tmp"] as const;
+const FILE_NAMES = ["wal", "snapshot", "snapshot.tmp", "wal.tmp"] as const;
 const FAILURE_SIGNATURES = [
   "ACKED_KEY_LOST",
   "STALE_VALUE",
@@ -49,41 +53,10 @@ function isInteger(value: unknown): value is number {
 
 function isBugFlags(value: unknown): value is BugFlags {
   return (
-    isRecord(value) && BUG_KEYS.every((key) => typeof value[key] === "boolean")
-  );
-}
-
-function isTrace(value: unknown): value is Trace {
-  return (
     isRecord(value) &&
-    value.traceVersion === 1 &&
-    (value.seed === null || isInteger(value.seed)) &&
-    isInteger(value.crashBeforeDiskOp) &&
-    value.crashBeforeDiskOp >= 0 &&
-    Array.isArray(value.ops) &&
-    value.ops.length <= 200 &&
-    value.ops.every((operation) => {
-      if (!isRecord(operation)) return false;
-      if (operation.type === "checkpoint") return true;
-      return (
-        operation.type === "put" &&
-        typeof operation.key === "string" &&
-        operation.key.length > 0 &&
-        operation.key.length <= 64 &&
-        typeof operation.value === "string" &&
-        operation.value.length > 0 &&
-        operation.value.length <= 64
-      );
-    }) &&
-    Array.isArray(value.crashDecisions) &&
-    value.crashDecisions.every(
-      (decision) =>
-        isRecord(decision) &&
-        (decision.keep === "all" ||
-          decision.keep === "none" ||
-          decision.keep === "torn") &&
-        (decision.tornBytes === undefined ||
-          (isInteger(decision.tornBytes) && decision.tornBytes >= 0)),
+    BUG_KEYS.every((key) => typeof value[key] === "boolean") &&
+    NEW_BUG_KEYS.every(
+      (key) => value[key] === undefined || typeof value[key] === "boolean",
     )
   );
 }
@@ -252,7 +225,7 @@ function ReplayTimeline({
   const selectedTraceOp =
     activeEvent?.opIndex === null || activeEvent?.opIndex === undefined
       ? null
-      : trace.ops[activeEvent.opIndex];
+      : getTraceOps(trace)[activeEvent.opIndex];
 
   function selectEvent(index: number) {
     setActiveIndex(index);
@@ -538,7 +511,16 @@ export default function Replay({
       return;
     }
     setLoadError(null);
-    onTraceFileChange(parsed, name);
+    onTraceFileChange(
+      {
+        ...parsed,
+        bugs: {
+          ...parsed.bugs,
+          noWalTailRepair: parsed.bugs.noWalTailRepair ?? false,
+        },
+      },
+      name,
+    );
   }
 
   function loadDemo() {
@@ -631,7 +613,8 @@ export default function Replay({
                 <strong>{traceFileName}</strong>
                 <span>
                   Seed {traceFile.seed ?? "hand-written"} ·{" "}
-                  {replayTrace?.ops.length ?? 0} operations
+                  {replayTrace === null ? 0 : getTraceOpCount(replayTrace)}{" "}
+                  operations
                 </span>
               </div>
             </div>

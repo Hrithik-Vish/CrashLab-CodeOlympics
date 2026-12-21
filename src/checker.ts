@@ -6,6 +6,9 @@ export interface CheckerInput {
   inFlight: { key: string; value: string } | null;
   recovered: ReadonlyMap<string, string> | null;
   recoveryError: string | null;
+  previousRecovered?: ReadonlyMap<string, string>;
+  previousAcked?: ReadonlyMap<string, string>;
+  putsSincePreviousRecovery?: ReadonlyArray<{ key: string; value: string }>;
 }
 
 function sortKeys(keys: Iterable<string>): string[] {
@@ -78,8 +81,15 @@ export function check(input: CheckerInput): Result {
       input.inFlight !== null &&
       input.inFlight.key === key &&
       input.inFlight.value === value;
+    const previousValue = input.previousRecovered?.get(key);
+    const hasAckSincePreviousRecovery =
+      lastAcked.get(key) !== input.previousAcked?.get(key);
+    const matchesPreviousRecovery =
+      input.previousRecovered?.has(key) === true &&
+      previousValue === value &&
+      !hasAckSincePreviousRecovery;
 
-    if (value !== ackedVal && !matchesInFlight) {
+    if (value !== ackedVal && !matchesInFlight && !matchesPreviousRecovery) {
       return {
         passed: false,
         signature: "STALE_VALUE",
@@ -98,6 +108,49 @@ export function check(input: CheckerInput): Result {
         key,
         message: `Acked key "${key}" is missing after recovery`,
       };
+    }
+  }
+
+  if (input.previousRecovered !== undefined) {
+    const laterPuts = input.putsSincePreviousRecovery ?? [];
+    for (const key of sortKeys(input.previousRecovered.keys())) {
+      const previousValue = input.previousRecovered.get(key);
+      if (previousValue === undefined) {
+        continue;
+      }
+      const currentValue = input.recovered.get(key);
+      if (
+        currentValue === undefined ||
+        (currentValue !== previousValue &&
+          !laterPuts.some(
+            (put) => put.key === key && put.value === currentValue,
+          ))
+      ) {
+        return {
+          passed: false,
+          signature: "STALE_VALUE",
+          key,
+          message: `Previously recovered value for "${key}" changed without a later put`,
+        };
+      }
+    }
+
+    for (const key of recoveredKeys) {
+      if (input.previousRecovered.has(key)) {
+        continue;
+      }
+      const value = input.recovered.get(key);
+      if (
+        value !== undefined &&
+        !laterPuts.some((put) => put.key === key && put.value === value)
+      ) {
+        return {
+          passed: false,
+          signature: "STALE_VALUE",
+          key,
+          message: `Recovered value for new key "${key}" has no later put`,
+        };
+      }
     }
   }
 

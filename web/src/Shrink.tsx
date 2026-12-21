@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Event, Result, Trace, TraceFile } from "../../src/types.js";
 import type { TraceOrigin } from "./app-state.js";
+import { getTraceOpCount, isTrace } from "./trace-utils.js";
 
 interface ShrinkProps {
   traceFile: TraceFile | null;
@@ -29,9 +30,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function parseResponse(value: unknown): ShrinkResponse {
   if (
     !isRecord(value) ||
-    !isRecord(value.trace) ||
-    value.trace.traceVersion !== 1 ||
-    !Array.isArray(value.trace.ops) ||
+    !isTrace(value.trace) ||
     typeof value.executions !== "number" ||
     !Number.isSafeInteger(value.executions) ||
     !isRecord(value.output) ||
@@ -105,13 +104,13 @@ export default function Shrink({ traceFile, onTraceFileChange }: ShrinkProps) {
         result: result.output.result,
         stats: {
           ...traceFile.stats,
-          originalOps: traceFile.original.ops.length,
-          minimalOps: result.trace.ops.length,
+          originalOps: getTraceOpCount(traceFile.original),
+          minimalOps: getTraceOpCount(result.trace),
           shrinkExecutions: result.executions,
         },
       };
       setMessage(
-        `${trace.ops.length} operations reduced to ${result.trace.ops.length} in ${result.executions} shrink executions.`,
+        `${getTraceOpCount(trace)} operations reduced to ${getTraceOpCount(result.trace)} in ${result.executions} shrink executions.`,
       );
       onTraceFileChange(
         updated,
@@ -164,7 +163,7 @@ export default function Shrink({ traceFile, onTraceFileChange }: ShrinkProps) {
                   : `Seed ${traceFile.seed}`}
               </strong>
               <span>
-                {(traceFile.minimal ?? traceFile.original).ops.length}{" "}
+                {getTraceOpCount(traceFile.minimal ?? traceFile.original)}{" "}
                 operations ·{" "}
                 {traceFile.result.passed
                   ? "passing"

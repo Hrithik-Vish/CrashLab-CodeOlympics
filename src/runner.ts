@@ -6,6 +6,7 @@ import type {
   CrashOutcome,
   ExecuteOutput,
   Trace,
+  TraceV1,
 } from "./types.js";
 
 export interface FailureFound {
@@ -46,7 +47,7 @@ function choicesFor(outcome: CrashOutcome): CrashDecision[] {
 }
 
 export function enumerateCrashes(
-  trace: Trace,
+  trace: TraceV1,
   bugs: BugFlags,
 ): ExhaustiveResult {
   if (trace.ops.length < 1 || trace.ops.length > 6) {

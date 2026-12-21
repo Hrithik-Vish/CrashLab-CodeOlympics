@@ -15,6 +15,7 @@ const ALL_OFF: BugFlags = {
   truncateBeforeSnapshotDurable: false,
   noDirFsyncAfterRename: false,
   snapshotInPlace: false,
+  noWalTailRepair: false,
 };
 
 const printableText = fc.string({

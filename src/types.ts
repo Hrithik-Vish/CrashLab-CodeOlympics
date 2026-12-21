@@ -1,5 +1,5 @@
 // ===== Names =====
-export type FileName = "wal" | "snapshot" | "snapshot.tmp";
+export type FileName = "wal" | "snapshot" | "snapshot.tmp" | "wal.tmp";
 
 // ===== Workload =====
 // key:   1-64 chars, printable ASCII (0x20-0x7E)
@@ -17,13 +17,33 @@ export interface CrashDecision {
 }
 
 // ===== Trace: the complete, explicit description of one run =====
-export interface Trace {
+export interface TraceV1 {
   traceVersion: 1;
   seed: number | null; // seed that generated it; null if hand-written
   ops: Op[];
   crashBeforeDiskOp: number; // integer >= 0 (section 8.2)
   crashDecisions: CrashDecision[]; // index i applies to the i-th pending op at crash time
 }
+
+export interface RecoveryCrash {
+  crashBeforeDiskOp: number;
+  crashDecisions: CrashDecision[];
+}
+
+export interface TraceCycle {
+  ops: Op[];
+  crashBeforeDiskOp: number;
+  crashDecisions: CrashDecision[];
+  recoveryCrashes: RecoveryCrash[];
+}
+
+export interface TraceV2 {
+  traceVersion: 2;
+  seed: number | null;
+  cycles: TraceCycle[];
+}
+
+export type Trace = TraceV1 | TraceV2;
 
 // ===== Bugs (true = bug is ACTIVE; all false = correct database) =====
 export interface BugFlags {
@@ -32,6 +52,7 @@ export interface BugFlags {
   truncateBeforeSnapshotDurable: boolean;
   noDirFsyncAfterRename: boolean;
   snapshotInPlace: boolean;
+  noWalTailRepair: boolean;
 }
 
 // ===== Failures =====
@@ -63,7 +84,7 @@ export interface CrashOutcome {
 
 interface EventBase {
   i: number; // 0-based index over ALL events in this run, no gaps
-  opIndex: number | null; // index into trace.ops that caused it; null for crash/recover
+  opIndex: number | null; // index in flattened workload ops; null for crash/recover
 }
 
 export type Event =
@@ -95,7 +116,7 @@ export type Event =
 export interface ExecuteOutput {
   events: Event[];
   result: Result;
-  crashedMidWorkload: boolean; // true if the crash fired before the last op finished
+  crashedMidWorkload: boolean; // true if a workload op, not recovery, was interrupted
 }
 
 // ===== Saved file for the UI / demo (section 11) =====
@@ -110,7 +131,7 @@ export interface TraceFile {
   stats: {
     seedsTried: number;
     shrinkExecutions: number;
-    originalOps: number;
+    originalOps: number; // total workload ops across cycles
     minimalOps: number | null;
   };
 }

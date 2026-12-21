@@ -17,6 +17,7 @@ const BUG_NAMES: readonly (keyof BugFlags)[] = [
   "truncateBeforeSnapshotDurable",
   "noDirFsyncAfterRename",
   "snapshotInPlace",
+  "noWalTailRepair",
 ];
 
 interface Options {
@@ -70,6 +71,7 @@ function bugFlags(options: Options): BugFlags {
     truncateBeforeSnapshotDurable: false,
     noDirFsyncAfterRename: false,
     snapshotInPlace: false,
+    noWalTailRepair: false,
   };
   if (options.fixed && options.bug !== undefined) {
     throw new UsageError("--fixed cannot be used with --bug");
@@ -112,6 +114,12 @@ function printResult(fields: ResultFields): void {
 function writeJson(path: string, file: TraceFile | StatsReport): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(file, null, 2)}\n`, "utf8");
+}
+
+function countOps(trace: Trace): number {
+  return trace.traceVersion === 1
+    ? trace.ops.length
+    : trace.cycles.reduce((total, cycle) => total + cycle.ops.length, 0);
 }
 
 function printStats(report: StatsReport): void {
@@ -184,7 +192,11 @@ function run(argv: string[]): number {
     if (maxOps > 6) {
       throw new UsageError("--exhaustive requires --ops between 1 and 6");
     }
-    const trace = generateTrace(seed, { maxOps });
+    const generated = generateTrace(seed, { maxOps });
+    if (generated.traceVersion !== 1) {
+      throw new Error("--exhaustive requires a version 1 trace");
+    }
+    const trace = generated;
     const exhaustive = enumerateCrashes(trace, bugFlags(options));
     const result = exhaustive.failure?.output.result;
     console.log(
@@ -195,7 +207,7 @@ function run(argv: string[]): number {
       passed: result === undefined,
       seed,
       signature: result?.passed === false ? result.signature : undefined,
-      originalOps: trace.ops.length,
+      originalOps: countOps(trace),
     });
     return result === undefined ? 0 : 1;
   }
@@ -229,7 +241,7 @@ function run(argv: string[]): number {
     printResult({
       passed: true,
       seed: originalSeed,
-      originalOps: original.ops.length,
+      originalOps: countOps(original),
     });
     return options.demo && !options.fixed ? 1 : 0;
   }
@@ -240,7 +252,7 @@ function run(argv: string[]): number {
   if (minimal.result.passed) {
     throw new Error("shrunk trace no longer fails");
   }
-  console.log(`${original.ops.length} ops -> ${shrunk.trace.ops.length} ops`);
+  console.log(`${countOps(original)} ops -> ${countOps(shrunk.trace)} ops`);
   console.log(
     `Story: ${failureStory(
       shrunk.trace,
@@ -262,8 +274,8 @@ function run(argv: string[]): number {
     stats: {
       seedsTried,
       shrinkExecutions: shrunk.executions,
-      originalOps: original.ops.length,
-      minimalOps: shrunk.trace.ops.length,
+      originalOps: countOps(original),
+      minimalOps: countOps(shrunk.trace),
     },
   });
   console.log(`Trace written to ${options.out}`);
@@ -279,8 +291,8 @@ function run(argv: string[]): number {
     passed: false,
     seed: originalSeed,
     signature: minimal.result.signature,
-    originalOps: original.ops.length,
-    minimalOps: shrunk.trace.ops.length,
+    originalOps: countOps(original),
+    minimalOps: countOps(shrunk.trace),
     executions: shrunk.executions,
   });
   // For the demo with a bug on, finding and shrinking a failure is success.

@@ -8,6 +8,7 @@ import type {
   TraceFile,
 } from "../../src/types.js";
 import type { RunSettings } from "./app-state.js";
+import { getTraceOpCount, isTrace } from "./trace-utils.js";
 
 const BUGS: readonly {
   key: keyof BugFlags;
@@ -21,6 +22,7 @@ const BUGS: readonly {
   },
   { key: "noDirFsyncAfterRename", label: "Skip directory fsync after rename" },
   { key: "snapshotInPlace", label: "Write snapshots in place" },
+  { key: "noWalTailRepair", label: "Leave torn WAL tails unrepaired" },
 ];
 
 const SIGNATURES: readonly FailureSignature[] = [
@@ -56,36 +58,6 @@ interface SearchResponse {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isTrace(value: unknown): value is Trace {
-  return (
-    isRecord(value) &&
-    value.traceVersion === 1 &&
-    (value.seed === null ||
-      (typeof value.seed === "number" && Number.isSafeInteger(value.seed))) &&
-    typeof value.crashBeforeDiskOp === "number" &&
-    Number.isSafeInteger(value.crashBeforeDiskOp) &&
-    value.crashBeforeDiskOp >= 0 &&
-    Array.isArray(value.ops) &&
-    value.ops.length <= 200 &&
-    value.ops.every(
-      (op) =>
-        isRecord(op) &&
-        (op.type === "checkpoint" ||
-          (op.type === "put" &&
-            typeof op.key === "string" &&
-            typeof op.value === "string")),
-    ) &&
-    Array.isArray(value.crashDecisions) &&
-    value.crashDecisions.every(
-      (decision) =>
-        isRecord(decision) &&
-        (decision.keep === "all" ||
-          decision.keep === "none" ||
-          decision.keep === "torn"),
-    )
-  );
 }
 
 function isEventList(value: unknown): value is Event[] {
@@ -249,7 +221,7 @@ export default function Run({
         stats: {
           seedsTried: result.seedsTried,
           shrinkExecutions: 0,
-          originalOps: result.failure.trace.ops.length,
+          originalOps: getTraceOpCount(result.failure.trace),
           minimalOps: null,
         },
       };
@@ -353,6 +325,7 @@ export default function Run({
                       truncateBeforeSnapshotDurable: false,
                       noDirFsyncAfterRename: false,
                       snapshotInPlace: false,
+                      noWalTailRepair: false,
                     },
                   })
                 }

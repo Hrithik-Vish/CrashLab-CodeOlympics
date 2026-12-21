@@ -41,10 +41,23 @@ export function encodeWalRecord(key: string, value: string): Uint8Array {
   return buf;
 }
 
+export interface WalDecodeResult {
+  records: Array<{ key: string; value: string }>;
+  validLength: number;
+  hasInvalidTail: boolean;
+}
+
 export function decodeWalRecords(
   walBytes: Uint8Array,
   options?: { skipCrcCheck?: boolean },
 ): Array<{ key: string; value: string }> {
+  return decodeWalRecordsWithValidLength(walBytes, options).records;
+}
+
+export function decodeWalRecordsWithValidLength(
+  walBytes: Uint8Array,
+  options?: { skipCrcCheck?: boolean },
+): WalDecodeResult {
   const skipCrcCheck = options?.skipCrcCheck ?? false;
   const records: Array<{ key: string; value: string }> = [];
   const view = new DataView(
@@ -98,7 +111,11 @@ export function decodeWalRecords(
     offset += 8 + payloadLen;
   }
 
-  return records;
+  return {
+    records,
+    validLength: offset,
+    hasInvalidTail: offset < walBytes.length,
+  };
 }
 
 // ===== Snapshot Format (Contract 9.4) =====

@@ -15,6 +15,7 @@ const FIXED: BugFlags = {
   truncateBeforeSnapshotDurable: false,
   noDirFsyncAfterRename: false,
   snapshotInPlace: false,
+  noWalTailRepair: false,
 };
 
 const FIXED_TRACE_COUNT = 100_000;
@@ -75,7 +76,11 @@ function checkExhaustively(): {
     seed < EXHAUSTIVE_FIRST_SEED + EXHAUSTIVE_SEED_COUNT;
     seed += 1
   ) {
-    const result = enumerateCrashes(generateTrace(seed, config), FIXED);
+    const trace = generateTrace(seed, config);
+    if (trace.traceVersion !== 1) {
+      throw new Error("exhaustive generator returned a non-v1 trace");
+    }
+    const result = enumerateCrashes(trace, FIXED);
     cases += result.cases;
     if (result.failure !== null) {
       failingTraces += 1;
