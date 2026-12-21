@@ -130,9 +130,9 @@ export default function Shrink({ traceFile, onTraceFileChange }: ShrinkProps) {
       <section className="page-intro">
         <div>
           <div className="breadcrumb">
-            <span>WORKSPACE</span>
+            <span>Workspace</span>
             <span>/</span>
-            <strong>SHRINK</strong>
+            <strong>Shrink</strong>
           </div>
           <h1>Minimize a failure</h1>
           <p>
@@ -146,7 +146,7 @@ export default function Shrink({ traceFile, onTraceFileChange }: ShrinkProps) {
           <div className="welcome-icon" aria-hidden="true">
             ⌁
           </div>
-          <p className="eyebrow">NO TRACE OPEN</p>
+          <p className="eyebrow">No trace open</p>
           <h2>Open a trace in Replay first.</h2>
           <p className="welcome-copy">
             Shrink operates on the failing trace currently shown in Replay. Find

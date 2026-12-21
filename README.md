@@ -51,7 +51,9 @@ npm run build --prefix web
 PORT=3000 npx tsx server/index.ts
 ```
 
-Searches run in a worker thread, one at a time (a second request gets 429), with limits of 10,000 seeds and 200 ops. `GET /healthz` returns `ok` and is cheap enough for an uptime ping.
+Searches run in a worker thread, one at a time (a second request gets 429), with limits of 10,000 seeds and 200 ops. A run that takes longer than 60 seconds is stopped with a 504. Request bodies are capped at 256 KB, responses carry a content security policy, and the server shuts down cleanly on SIGTERM. `GET` and `HEAD /healthz` answer immediately and are cheap enough for an uptime ping.
+
+The tabs live in the URL hash (`#run`, `#replay`, `#shrink`, `#stats`, `#compare`), so a screen can be linked and survives a refresh. Replay opens with the bundled demo trace.
 
 ### Deploying on Render
 

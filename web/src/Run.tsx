@@ -269,7 +269,7 @@ export default function Run({
       <section className="page-intro">
         <div>
           <div className="breadcrumb">
-            <span>WORKSPACE</span>
+            <span>Workspace</span>
             <span>/</span>
             <strong>RUN</strong>
           </div>
@@ -282,7 +282,7 @@ export default function Run({
         <section className="run-panel">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">SEARCH CONFIGURATION</p>
+              <p className="eyebrow">Search configuration</p>
               <h2>Workload range</h2>
             </div>
           </div>
@@ -339,7 +339,7 @@ export default function Run({
           <div className="bug-picker">
             <div className="bug-picker-heading">
               <div>
-                <p className="eyebrow">MUTATION FLAGS</p>
+                <p className="eyebrow">Bug flags</p>
                 <h2>Inject bugs</h2>
               </div>
               <button
@@ -414,7 +414,7 @@ export default function Run({
         </section>
         <aside className="run-aside">
           <div className="run-aside-mark">⌁</div>
-          <p className="eyebrow">DETERMINISTIC SEARCH</p>
+          <p className="eyebrow">Deterministic search</p>
           <h2>Every failure has a seed.</h2>
           <p>
             CrashLab replays seeded workloads, injects a crash at a disk
@@ -422,11 +422,11 @@ export default function Run({
             acknowledged writes.
           </p>
           <div className="aside-limit">
-            <span>MAX SEARCH</span>
+            <span>Max search</span>
             <strong>10,000 seeds</strong>
           </div>
           <div className="aside-limit">
-            <span>MAX WORKLOAD</span>
+            <span>Max workload</span>
             <strong>200 operations</strong>
           </div>
         </aside>

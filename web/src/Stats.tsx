@@ -124,9 +124,9 @@ export default function Stats() {
       <section className="page-intro">
         <div>
           <div className="breadcrumb">
-            <span>WORKSPACE</span>
+            <span>Workspace</span>
             <span>/</span>
-            <strong>STATS</strong>
+            <strong>Stats</strong>
           </div>
           <h1>Failure statistics</h1>
           <p>Precomputed failure rates and minimized traces by bug flag.</p>
@@ -147,7 +147,7 @@ export default function Stats() {
             !
           </div>
           <div>
-            <p className="eyebrow">STATS UNAVAILABLE</p>
+            <p className="eyebrow">Stats unavailable</p>
             <p>{error}</p>
           </div>
         </section>

@@ -20,7 +20,15 @@ const BUG_KEYS = [
 ] as const satisfies readonly (keyof BugFlags)[];
 const MAX_SEEDS = 10_000;
 const MAX_OPS = 200;
-const MAX_BODY_BYTES = 1_000_000;
+const MAX_BODY_BYTES = 256 * 1024;
+const JOB_TIMEOUT_MS = 60_000;
+const SECURITY_HEADERS = {
+  "content-security-policy":
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "x-frame-options": "DENY",
+} as const;
 const DIST_DIRECTORY = fileURLToPath(new URL("../web/dist/", import.meta.url));
 const STATS_FILE = fileURLToPath(
   new URL("./generated/stats.json", import.meta.url),
@@ -217,6 +225,7 @@ function sendJson(
 ): void {
   const body = JSON.stringify(value);
   response.writeHead(status, {
+    ...SECURITY_HEADERS,
     "content-type": "application/json; charset=utf-8",
     "content-length": Buffer.byteLength(body),
     "cache-control": "no-store",
@@ -227,9 +236,11 @@ function sendJson(
 function runWorker(request: WorkerRequest): Promise<unknown> {
   return new Promise((resolvePromise, rejectPromise) => {
     let settled = false;
+    const timers: NodeJS.Timeout[] = [];
     const finish = (callback: () => void): void => {
       if (settled) return;
       settled = true;
+      for (const timer of timers) clearTimeout(timer);
       callback();
     };
 
@@ -246,6 +257,16 @@ function runWorker(request: WorkerRequest): Promise<unknown> {
       );
       return;
     }
+
+    const timer = setTimeout(() => {
+      void worker.terminate();
+      finish(() =>
+        rejectPromise(
+          new ApiError("The run took too long and was stopped", 504),
+        ),
+      );
+    }, JOB_TIMEOUT_MS);
+    timers.push(timer);
 
     worker.once("message", (message: WorkerResponse) => {
       void worker.terminate();
@@ -446,6 +467,7 @@ async function serveStatic(
   }
 
   response.writeHead(200, {
+    ...SECURITY_HEADERS,
     "content-type":
       CONTENT_TYPES[extname(resolvedPath)] ?? "application/octet-stream",
     "content-length": contents.length,
@@ -486,8 +508,16 @@ export function createAppServer(options: ServerOptions = {}) {
     void (async () => {
       try {
         const url = new URL(request.url ?? "/", "http://localhost");
-        if (request.method === "GET" && url.pathname === "/healthz") {
-          sendJson(response, 200, { status: "ok" });
+        if (
+          (request.method === "GET" || request.method === "HEAD") &&
+          url.pathname === "/healthz"
+        ) {
+          if (request.method === "HEAD") {
+            response.writeHead(200, { "cache-control": "no-store" });
+            response.end();
+          } else {
+            sendJson(response, 200, { status: "ok" });
+          }
         } else if (url.pathname.startsWith("/api/")) {
           await handleApi(request, response, url.pathname, runTask);
         } else if (request.method === "GET" || request.method === "HEAD") {
@@ -519,7 +549,14 @@ if (
     1,
     65_535,
   );
-  createAppServer().listen(port, () => {
+  const server = createAppServer();
+  server.listen(port, () => {
     console.log(`CrashLab server listening on port ${port}`);
   });
+  const shutdown = (): void => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5_000).unref();
+  };
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
 }

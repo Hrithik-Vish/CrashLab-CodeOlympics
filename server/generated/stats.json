@@ -1,13 +1,13 @@
 {
   "statsVersion": 1,
-  "full": false,
+  "full": true,
   "seeds": 10000,
   "maxOps": 200,
   "bugs": [
     {
       "bug": "ackBeforeFsync",
-      "failingSeeds": null,
-      "failureRate": null,
+      "failingSeeds": 2653,
+      "failureRate": 0.2653,
       "firstFailingSeed": 2,
       "seedsToFirstFailure": 3,
       "signature": "STALE_VALUE",
@@ -15,12 +15,12 @@
       "minimalOps": 2,
       "shrinkRatio": 87,
       "shrinkExecutions": 40,
-      "wallTimeMs": 46
+      "wallTimeMs": 6471
     },
     {
       "bug": "noCrcCheck",
-      "failingSeeds": null,
-      "failureRate": null,
+      "failingSeeds": 2394,
+      "failureRate": 0.2394,
       "firstFailingSeed": 2,
       "seedsToFirstFailure": 3,
       "signature": "PHANTOM_KEY",
@@ -28,12 +28,12 @@
       "minimalOps": 1,
       "shrinkRatio": 174,
       "shrinkExecutions": 28,
-      "wallTimeMs": 25
+      "wallTimeMs": 6803
     },
     {
       "bug": "truncateBeforeSnapshotDurable",
-      "failingSeeds": null,
-      "failureRate": null,
+      "failingSeeds": 2240,
+      "failureRate": 0.224,
       "firstFailingSeed": 1,
       "seedsToFirstFailure": 2,
       "signature": "STALE_VALUE",
@@ -41,12 +41,12 @@
       "minimalOps": 4,
       "shrinkRatio": 40.75,
       "shrinkExecutions": 72,
-      "wallTimeMs": 24
+      "wallTimeMs": 6337
     },
     {
       "bug": "noDirFsyncAfterRename",
-      "failingSeeds": null,
-      "failureRate": null,
+      "failingSeeds": 1348,
+      "failureRate": 0.1348,
       "firstFailingSeed": 2,
       "seedsToFirstFailure": 3,
       "signature": "ACKED_KEY_LOST",
@@ -54,12 +54,12 @@
       "minimalOps": 2,
       "shrinkRatio": 87,
       "shrinkExecutions": 26,
-      "wallTimeMs": 23
+      "wallTimeMs": 6414
     },
     {
       "bug": "snapshotInPlace",
-      "failingSeeds": null,
-      "failureRate": null,
+      "failingSeeds": 405,
+      "failureRate": 0.0405,
       "firstFailingSeed": 2,
       "seedsToFirstFailure": 3,
       "signature": "RECOVERY_CRASHED",
@@ -67,7 +67,7 @@
       "minimalOps": 2,
       "shrinkRatio": 87,
       "shrinkExecutions": 32,
-      "wallTimeMs": 19
+      "wallTimeMs": 6380
     }
   ]
 }

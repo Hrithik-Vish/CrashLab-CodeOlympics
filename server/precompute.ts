@@ -6,7 +6,7 @@ import { collectStats } from "../src/stats.js";
 const outputPath = fileURLToPath(
   new URL("./generated/stats.json", import.meta.url),
 );
-const stats = collectStats(10_000, { maxOps: 200 });
+const stats = collectStats(10_000, { maxOps: 200 }, true);
 
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(outputPath, `${JSON.stringify(stats, null, 2)}\n`, "utf8");
