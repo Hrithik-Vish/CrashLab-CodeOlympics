@@ -140,7 +140,20 @@ describe("enumerateCrashes", () => {
 
   it("requires a 1-6 op trace", () => {
     expect(() => enumerateCrashes({ ...trace, ops: [] }, FIXED)).toThrow(
-      "trace must contain 1 to 6 ops",
+      "EXHAUSTIVE_TRACE_SIZE: trace must contain 1 to 6 ops",
     );
+    expect(() =>
+      enumerateCrashes(
+        {
+          ...trace,
+          ops: Array.from({ length: 7 }, () => ({
+            type: "put" as const,
+            key: "k0",
+            value: "v1",
+          })),
+        },
+        FIXED,
+      ),
+    ).toThrow("EXHAUSTIVE_TRACE_SIZE: trace must contain 1 to 6 ops");
   });
 });

@@ -4,7 +4,7 @@
 
 - Command: `npm run verify`
 - Node: `v24.13.0`
-- Commit: `b8dd0015b75a91afb93763973e0410a433d58611`
+- Commit: `64598f2a83991addbfdb6c18d367a2d5709b4335`
 - Worktree: `dirty`
 - Timings: not recorded; execution time varies by machine.
 

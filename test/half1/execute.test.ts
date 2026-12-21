@@ -122,5 +122,66 @@ describe("execute", () => {
       const badTrace = { ...valid, crashDecisions } as unknown as Trace;
       expect(() => execute(badTrace, ALL_OFF)).toThrow(/^INVALID_TRACE:/);
     }
+
+    const badCases: unknown[] = [
+      { ...valid, traceVersion: 2 },
+      { ...valid, seed: "0" },
+      { ...valid, seed: Number.NaN },
+      { ...valid, seed: Number.POSITIVE_INFINITY },
+      { ...valid, seed: 1.5 },
+      { ...valid, crashBeforeDiskOp: 1.5 },
+      { ...valid, crashBeforeDiskOp: Number.NaN },
+      { ...valid, ops: "not-an-array" },
+      { ...valid, ops: [{ type: "put", key: "", value: "v" }] },
+      { ...valid, ops: [{ type: "put", key: "k".repeat(65), value: "v" }] },
+      { ...valid, ops: [{ type: "put", key: "\x1f", value: "v" }] },
+      { ...valid, ops: [{ type: "put", key: "\x7f", value: "v" }] },
+      { ...valid, ops: [{ type: "put", key: "k", value: "" }] },
+      { ...valid, ops: [{ type: "put", key: "k", value: "v".repeat(65) }] },
+      { ...valid, ops: [{ type: "put", key: "k", value: "\x1f" }] },
+      { ...valid, ops: [{ type: "put", key: "k", value: "\x7f" }] },
+      { ...valid, ops: [{ type: "put", key: 1, value: "v" }] },
+      { ...valid, ops: [{ type: "put", key: "k", value: 1 }] },
+      { ...valid, ops: [{ type: "delete" }] },
+      { ...valid, crashDecisions: "not-an-array" },
+      { ...valid, crashDecisions: [{ keep: "maybe" }] },
+      {
+        ...valid,
+        crashDecisions: [{ keep: "torn", tornBytes: Number.POSITIVE_INFINITY }],
+      },
+    ];
+    for (const badTrace of badCases) {
+      expect(() => execute(badTrace as Trace, ALL_OFF)).toThrow(
+        /^INVALID_TRACE:/,
+      );
+    }
+
+    // Printable ASCII boundaries and tornBytes === 0 are valid
+    expect(
+      execute(
+        {
+          traceVersion: 1,
+          seed: 0,
+          ops: [{ type: "put", key: " ", value: "~".repeat(64) }],
+          crashBeforeDiskOp: 0,
+          crashDecisions: [{ keep: "torn", tornBytes: 0 }],
+        },
+        ALL_OFF,
+      ).result,
+    ).toEqual({ passed: true });
+  });
+
+  it("tracks crashedMidWorkload accurately", () => {
+    const base: Trace = {
+      traceVersion: 1,
+      seed: null,
+      ops: [{ type: "put", key: "k0", value: "v1" }],
+      crashBeforeDiskOp: 1,
+      crashDecisions: [],
+    };
+    expect(execute(base, ALL_OFF).crashedMidWorkload).toBe(true);
+    expect(
+      execute({ ...base, crashBeforeDiskOp: 2 }, ALL_OFF).crashedMidWorkload,
+    ).toBe(false);
   });
 });

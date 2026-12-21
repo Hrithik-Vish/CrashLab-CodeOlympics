@@ -11,6 +11,25 @@ import type { TraceFile } from "../../src/types.js";
 const directory = mkdtempSync(join(tmpdir(), "crashlab-"));
 afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
+vi.mock("node:fs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs")>();
+  const redirect = (path: Parameters<typeof actual.writeFileSync>[0]) =>
+    path === "out/stats.json" ? join(directory, "out", "stats.json") : path;
+  return {
+    ...actual,
+    mkdirSync: (
+      path: Parameters<typeof actual.mkdirSync>[0],
+      options?: Parameters<typeof actual.mkdirSync>[1],
+    ) =>
+      actual.mkdirSync(path === "out" ? join(directory, "out") : path, options),
+    writeFileSync: (
+      path: Parameters<typeof actual.writeFileSync>[0],
+      data: Parameters<typeof actual.writeFileSync>[1],
+      options?: Parameters<typeof actual.writeFileSync>[2],
+    ) => actual.writeFileSync(redirect(path), data, options),
+  };
+});
+
 const RESULT_LINE =
   /^RESULT: (PASS|FAIL) seed=(\d+|-) signature=([A-Z_]+|none) originalOps=(\d+|-) minimalOps=(\d+|-) executions=(\d+|-)$/;
 
@@ -112,6 +131,70 @@ describe("cli", { timeout: 30000 }, () => {
     const invalid = await crashlabInProcess("--bug", "unknownBug");
     expect(invalid.status).toBe(2);
     expect(invalid.stderr).toContain("unknown bug");
+  });
+
+  it("covers demo, stats, passing search, and usage errors in process", async () => {
+    const out = join(directory, "in-process-demo.json");
+    const demoFail = await crashlabInProcess("--demo", "--out", out);
+    expect(demoFail.status).toBe(0);
+    expect(demoFail.stdout).toContain("crash before fsync(wal)");
+    expect(demoFail.stdout).toContain(
+      "Check the fix: crashlab --demo --fixed --seed ",
+    );
+    expect(demoFail.stdout).toContain("RESULT: FAIL seed=");
+
+    const demoPass = await crashlabInProcess(
+      "--demo",
+      "--fixed",
+      "--seeds",
+      "5",
+    );
+    expect(demoPass.status).toBe(0);
+    expect(demoPass.stdout).toContain("PASS: no failure in 5 seeds");
+
+    const fixedPass = await crashlabInProcess("--fixed", "--seeds", "5");
+    expect(fixedPass.status).toBe(0);
+    expect(fixedPass.stdout).toContain("RESULT: PASS seed=-");
+
+    for (const full of [false, true]) {
+      const statsArgs = [
+        "--stats",
+        "--seeds",
+        "10",
+        ...(full ? ["--full"] : []),
+      ];
+      const stats = await crashlabInProcess(...statsArgs);
+      expect(stats.status).toBe(0);
+      expect(stats.stdout).toContain("Stats written to out/stats.json");
+      expect(stats.stdout).toContain("RESULT: PASS seed=-");
+    }
+
+    const usageCases = [
+      [],
+      ["--fixed", "--bug", "noCrcCheck"],
+      ["--stats", "--demo"],
+      ["--stats", "--fixed"],
+      ["--stats", "--bug", "ackBeforeFsync"],
+      ["--stats", "--exhaustive"],
+      ["--stats", "--seed", "1"],
+      ["--full"],
+      ["--fixed", "--full"],
+      ["--exhaustive"],
+      ["--exhaustive", "--demo", "--fixed", "--seed", "1"],
+      ["--exhaustive", "--bug", "ackBeforeFsync", "--fixed", "--seed", "1"],
+      ["--exhaustive", "--fixed"],
+      ["--exhaustive", "--fixed", "--seed", "1", "--ops", "7"],
+      ["--fixed", "--seeds", "0"],
+      ["--fixed", "--ops", "0"],
+      ["--fixed", "--seed", "1.5"],
+      ["--fixed", "--seed", "abc"],
+      ["--unknown"],
+    ];
+    for (const args of usageCases) {
+      const result = await crashlabInProcess(...args);
+      expect(result.status, args.join(" ")).toBe(2);
+      expect(result.stdout).not.toContain("RESULT:");
+    }
   });
 
   it("runs the demo, then passes the same seed with --fixed", () => {

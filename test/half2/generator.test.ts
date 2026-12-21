@@ -101,6 +101,22 @@ describe("generateTrace", () => {
     );
   });
 
+  it("keeps varied generated workloads valid and executable", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 0xffffffff }),
+        fc.integer({ min: 1, max: 100 }),
+        fc.constantFrom(0, 0.2, 0.5, 1),
+        (seed, maxOps, checkpointProbability) => {
+          const trace = generateTrace(seed, { maxOps, checkpointProbability });
+          expectValid(trace, maxOps);
+          expect(execute(trace, FIXED).result).toEqual({ passed: true });
+        },
+      ),
+      { seed: 73, numRuns: 200 },
+    );
+  });
+
   it("keeps forced v1 generation deterministic", () => {
     for (let seed = 0; seed < 100; seed += 1) {
       const trace = generateTrace(seed, { maxOps: 6, versionMode: "v1" });
@@ -157,7 +173,7 @@ describe("generateTrace", () => {
     expect(generateTrace(1)).not.toEqual(generateTrace(2));
   });
 
-  it("follows checkpointProbability in both versions", () => {
+  it("follows checkpointProbability", () => {
     for (const versionMode of ["v1", "v2"] as const) {
       const none = generateTrace(5, { checkpointProbability: 0, versionMode });
       const noneOps =
@@ -178,7 +194,7 @@ describe("generateTrace", () => {
     }
   });
 
-  it("uses a strict checkpoint probability boundary for v1", () => {
+  it("uses a strict checkpoint probability boundary", () => {
     const random = mulberry32(123);
     random();
     const boundary = random();
@@ -194,7 +210,7 @@ describe("generateTrace", () => {
     }
   });
 
-  it("generates passing traces for the fixed store across checkpoint rates", () => {
+  it("generates workloads that pass with the fixed store across checkpoint rates", () => {
     for (const checkpointProbability of [0, 0.5, 1]) {
       for (let seed = 0; seed < 100; seed += 1) {
         const trace = generateTrace(seed, {
