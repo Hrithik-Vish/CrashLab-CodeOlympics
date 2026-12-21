@@ -1,0 +1,291 @@
+{
+  "fileVersion": 1,
+  "bugs": {
+    "ackBeforeFsync": false,
+    "noCrcCheck": false,
+    "truncateBeforeSnapshotDurable": false,
+    "noDirFsyncAfterRename": false,
+    "snapshotInPlace": false,
+    "noWalTailRepair": false
+  },
+  "seed": null,
+  "original": {
+    "traceVersion": 2,
+    "seed": null,
+    "cycles": [
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "safe"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "torn-me"
+          }
+        ],
+        "crashBeforeDiskOp": 3,
+        "crashDecisions": [
+          {
+            "keep": "torn",
+            "tornBytes": 5
+          }
+        ],
+        "recoveryCrashes": [
+          {
+            "crashBeforeDiskOp": 2,
+            "crashDecisions": [
+              {
+                "keep": "all"
+              },
+              {
+                "keep": "torn",
+                "tornBytes": 3
+              }
+            ]
+          },
+          {
+            "crashBeforeDiskOp": 4,
+            "crashDecisions": [
+              {
+                "keep": "none"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "updated"
+          }
+        ],
+        "crashBeforeDiskOp": 2,
+        "crashDecisions": [],
+        "recoveryCrashes": []
+      }
+    ]
+  },
+  "minimal": null,
+  "events": [
+    {
+      "i": 0,
+      "opIndex": 0,
+      "type": "write",
+      "diskSeq": 0,
+      "file": "wal",
+      "bytesHex": "080000009868f5da02006b3073616665"
+    },
+    {
+      "i": 1,
+      "opIndex": 0,
+      "type": "fsync",
+      "diskSeq": 1,
+      "file": "wal"
+    },
+    {
+      "i": 2,
+      "opIndex": 0,
+      "type": "ack",
+      "key": "k0",
+      "value": "safe"
+    },
+    {
+      "i": 3,
+      "opIndex": 1,
+      "type": "write",
+      "diskSeq": 2,
+      "file": "wal",
+      "bytesHex": "0b000000116bcac002006b31746f726e2d6d65"
+    },
+    {
+      "i": 4,
+      "opIndex": null,
+      "type": "crash",
+      "outcomes": [
+        {
+          "pendingIndex": 0,
+          "kind": "write",
+          "target": "wal",
+          "applied": "torn",
+          "bytesKept": 5,
+          "bytesTotal": 19
+        }
+      ]
+    },
+    {
+      "i": 5,
+      "opIndex": null,
+      "type": "truncate",
+      "diskSeq": 3,
+      "file": "wal.tmp"
+    },
+    {
+      "i": 6,
+      "opIndex": null,
+      "type": "write",
+      "diskSeq": 4,
+      "file": "wal.tmp",
+      "bytesHex": "080000009868f5da02006b3073616665"
+    },
+    {
+      "i": 7,
+      "opIndex": null,
+      "type": "crash",
+      "outcomes": [
+        {
+          "pendingIndex": 0,
+          "kind": "truncate",
+          "target": "wal.tmp",
+          "applied": "all"
+        },
+        {
+          "pendingIndex": 1,
+          "kind": "write",
+          "target": "wal.tmp",
+          "applied": "torn",
+          "bytesKept": 3,
+          "bytesTotal": 16
+        }
+      ]
+    },
+    {
+      "i": 8,
+      "opIndex": null,
+      "type": "truncate",
+      "diskSeq": 5,
+      "file": "wal.tmp"
+    },
+    {
+      "i": 9,
+      "opIndex": null,
+      "type": "write",
+      "diskSeq": 6,
+      "file": "wal.tmp",
+      "bytesHex": "080000009868f5da02006b3073616665"
+    },
+    {
+      "i": 10,
+      "opIndex": null,
+      "type": "fsync",
+      "diskSeq": 7,
+      "file": "wal.tmp"
+    },
+    {
+      "i": 11,
+      "opIndex": null,
+      "type": "rename",
+      "diskSeq": 8,
+      "from": "wal.tmp",
+      "to": "wal"
+    },
+    {
+      "i": 12,
+      "opIndex": null,
+      "type": "crash",
+      "outcomes": [
+        {
+          "pendingIndex": 0,
+          "kind": "rename",
+          "target": "wal.tmp->wal",
+          "applied": "none"
+        }
+      ]
+    },
+    {
+      "i": 13,
+      "opIndex": null,
+      "type": "truncate",
+      "diskSeq": 9,
+      "file": "wal.tmp"
+    },
+    {
+      "i": 14,
+      "opIndex": null,
+      "type": "write",
+      "diskSeq": 10,
+      "file": "wal.tmp",
+      "bytesHex": "080000009868f5da02006b3073616665"
+    },
+    {
+      "i": 15,
+      "opIndex": null,
+      "type": "fsync",
+      "diskSeq": 11,
+      "file": "wal.tmp"
+    },
+    {
+      "i": 16,
+      "opIndex": null,
+      "type": "rename",
+      "diskSeq": 12,
+      "from": "wal.tmp",
+      "to": "wal"
+    },
+    {
+      "i": 17,
+      "opIndex": null,
+      "type": "fsyncDir",
+      "diskSeq": 13
+    },
+    {
+      "i": 18,
+      "opIndex": null,
+      "type": "recover",
+      "ok": true,
+      "state": {
+        "k0": "safe"
+      }
+    },
+    {
+      "i": 19,
+      "opIndex": 2,
+      "type": "write",
+      "diskSeq": 14,
+      "file": "wal",
+      "bytesHex": "0b000000a00de73302006b3075706461746564"
+    },
+    {
+      "i": 20,
+      "opIndex": 2,
+      "type": "fsync",
+      "diskSeq": 15,
+      "file": "wal"
+    },
+    {
+      "i": 21,
+      "opIndex": 2,
+      "type": "ack",
+      "key": "k0",
+      "value": "updated"
+    },
+    {
+      "i": 22,
+      "opIndex": null,
+      "type": "crash",
+      "outcomes": []
+    },
+    {
+      "i": 23,
+      "opIndex": null,
+      "type": "recover",
+      "ok": true,
+      "state": {
+        "k0": "updated"
+      }
+    }
+  ],
+  "result": {
+    "passed": true
+  },
+  "stats": {
+    "seedsTried": 1,
+    "shrinkExecutions": 0,
+    "originalOps": 3,
+    "minimalOps": null
+  }
+}

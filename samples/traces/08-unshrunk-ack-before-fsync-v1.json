@@ -1,0 +1,3902 @@
+{
+  "fileVersion": 1,
+  "bugs": {
+    "ackBeforeFsync": true,
+    "noCrcCheck": false,
+    "truncateBeforeSnapshotDurable": false,
+    "noDirFsyncAfterRename": false,
+    "snapshotInPlace": false,
+    "noWalTailRepair": false
+  },
+  "seed": 2,
+  "original": {
+    "traceVersion": 1,
+    "seed": 2,
+    "ops": [
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v1"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v2"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v3"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v4"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v5"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v6"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v7"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v8"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v9"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v10"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v11"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v12"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v13"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v14"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v15"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v16"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v17"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v18"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v19"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v20"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v21"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v22"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v23"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v24"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v25"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v26"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v27"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v28"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v29"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v30"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v31"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v32"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v33"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v34"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v35"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v36"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v37"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v38"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v39"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v40"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v41"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v42"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v43"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v44"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v45"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v46"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v47"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v48"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v49"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v50"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v51"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v52"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v53"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v54"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v55"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v56"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v57"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v58"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v59"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v60"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v61"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v62"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v63"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v64"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v65"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v66"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v67"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v68"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v69"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v70"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v71"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v72"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v73"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v74"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v75"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v76"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v77"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v78"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v79"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v80"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v81"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v82"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v83"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v84"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v85"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v86"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v87"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v88"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v89"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v90"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v91"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v92"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v93"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v94"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v95"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v96"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v97"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v98"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v99"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v100"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v101"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v102"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v103"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v104"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v105"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v106"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v107"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v108"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v109"
+      },
+      {
+        "type": "put",
+        "key": "k5",
+        "value": "v110"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v111"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v112"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v113"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v114"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v115"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v116"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v117"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v118"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v119"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v120"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v121"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v122"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v123"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v124"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v125"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v126"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v127"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v128"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v129"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v130"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v131"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v132"
+      },
+      {
+        "type": "put",
+        "key": "k4",
+        "value": "v133"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v134"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v135"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v136"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v137"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v138"
+      },
+      {
+        "type": "put",
+        "key": "k7",
+        "value": "v139"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v140"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v141"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v142"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v143"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v144"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v145"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v146"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v147"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v148"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v149"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v150"
+      },
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v151"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v152"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v153"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v154"
+      },
+      {
+        "type": "put",
+        "key": "k3",
+        "value": "v155"
+      },
+      {
+        "type": "put",
+        "key": "k2",
+        "value": "v156"
+      },
+      {
+        "type": "put",
+        "key": "k6",
+        "value": "v157"
+      }
+    ],
+    "crashBeforeDiskOp": 291,
+    "crashDecisions": [
+      {
+        "keep": "torn",
+        "tornBytes": 4
+      },
+      {
+        "keep": "torn",
+        "tornBytes": 3
+      },
+      {
+        "keep": "none"
+      },
+      {
+        "keep": "torn",
+        "tornBytes": 14
+      },
+      {
+        "keep": "none"
+      },
+      {
+        "keep": "torn",
+        "tornBytes": 18
+      },
+      {
+        "keep": "none"
+      },
+      {
+        "keep": "none"
+      }
+    ]
+  },
+  "minimal": null,
+  "events": [
+    {
+      "i": 0,
+      "opIndex": 0,
+      "type": "write",
+      "diskSeq": 0,
+      "file": "wal",
+      "bytesHex": "060000001e9f791f02006b327631"
+    },
+    {
+      "i": 1,
+      "opIndex": 0,
+      "type": "ack",
+      "key": "k2",
+      "value": "v1"
+    },
+    {
+      "i": 2,
+      "opIndex": 0,
+      "type": "fsync",
+      "diskSeq": 1,
+      "file": "wal"
+    },
+    {
+      "i": 3,
+      "opIndex": 1,
+      "type": "write",
+      "diskSeq": 2,
+      "file": "wal",
+      "bytesHex": "060000004f0cbb8002006b377632"
+    },
+    {
+      "i": 4,
+      "opIndex": 1,
+      "type": "ack",
+      "key": "k7",
+      "value": "v2"
+    },
+    {
+      "i": 5,
+      "opIndex": 1,
+      "type": "fsync",
+      "diskSeq": 3,
+      "file": "wal"
+    },
+    {
+      "i": 6,
+      "opIndex": 2,
+      "type": "write",
+      "diskSeq": 4,
+      "file": "wal",
+      "bytesHex": "060000000594b5f002006b337633"
+    },
+    {
+      "i": 7,
+      "opIndex": 2,
+      "type": "ack",
+      "key": "k3",
+      "value": "v3"
+    },
+    {
+      "i": 8,
+      "opIndex": 2,
+      "type": "fsync",
+      "diskSeq": 5,
+      "file": "wal"
+    },
+    {
+      "i": 9,
+      "opIndex": 3,
+      "type": "write",
+      "diskSeq": 6,
+      "file": "wal",
+      "bytesHex": "060000004dc31a6802006b367634"
+    },
+    {
+      "i": 10,
+      "opIndex": 3,
+      "type": "ack",
+      "key": "k6",
+      "value": "v4"
+    },
+    {
+      "i": 11,
+      "opIndex": 3,
+      "type": "fsync",
+      "diskSeq": 7,
+      "file": "wal"
+    },
+    {
+      "i": 12,
+      "opIndex": 4,
+      "type": "write",
+      "diskSeq": 8,
+      "file": "wal",
+      "bytesHex": "06000000dbf31d1f02006b367635"
+    },
+    {
+      "i": 13,
+      "opIndex": 4,
+      "type": "ack",
+      "key": "k6",
+      "value": "v5"
+    },
+    {
+      "i": 14,
+      "opIndex": 4,
+      "type": "fsync",
+      "diskSeq": 9,
+      "file": "wal"
+    },
+    {
+      "i": 15,
+      "opIndex": 5,
+      "type": "write",
+      "diskSeq": 10,
+      "file": "wal",
+      "bytesHex": "060000008a60df8002006b337636"
+    },
+    {
+      "i": 16,
+      "opIndex": 5,
+      "type": "ack",
+      "key": "k3",
+      "value": "v6"
+    },
+    {
+      "i": 17,
+      "opIndex": 5,
+      "type": "fsync",
+      "diskSeq": 11,
+      "file": "wal"
+    },
+    {
+      "i": 18,
+      "opIndex": 6,
+      "type": "write",
+      "diskSeq": 12,
+      "file": "wal",
+      "bytesHex": "06000000994697f202006b347637"
+    },
+    {
+      "i": 19,
+      "opIndex": 6,
+      "type": "ack",
+      "key": "k4",
+      "value": "v7"
+    },
+    {
+      "i": 20,
+      "opIndex": 6,
+      "type": "fsync",
+      "diskSeq": 13,
+      "file": "wal"
+    },
+    {
+      "i": 21,
+      "opIndex": 7,
+      "type": "write",
+      "diskSeq": 14,
+      "file": "wal",
+      "bytesHex": "060000003f31ea6302006b357638"
+    },
+    {
+      "i": 22,
+      "opIndex": 7,
+      "type": "ack",
+      "key": "k5",
+      "value": "v8"
+    },
+    {
+      "i": 23,
+      "opIndex": 7,
+      "type": "fsync",
+      "diskSeq": 15,
+      "file": "wal"
+    },
+    {
+      "i": 24,
+      "opIndex": 8,
+      "type": "write",
+      "diskSeq": 16,
+      "file": "wal",
+      "bytesHex": "06000000c7d5691702006b377639"
+    },
+    {
+      "i": 25,
+      "opIndex": 8,
+      "type": "ack",
+      "key": "k7",
+      "value": "v9"
+    },
+    {
+      "i": 26,
+      "opIndex": 8,
+      "type": "fsync",
+      "diskSeq": 17,
+      "file": "wal"
+    },
+    {
+      "i": 27,
+      "opIndex": 9,
+      "type": "truncate",
+      "diskSeq": 18,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 28,
+      "opIndex": 9,
+      "type": "write",
+      "diskSeq": 19,
+      "file": "snapshot.tmp",
+      "bytesHex": "3c0000008fd6ab0d0600000002006b3202000000763102006b3302000000763602006b3402000000763702006b3502000000763802006b3602000000763502006b37020000007639"
+    },
+    {
+      "i": 29,
+      "opIndex": 9,
+      "type": "fsync",
+      "diskSeq": 20,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 30,
+      "opIndex": 9,
+      "type": "rename",
+      "diskSeq": 21,
+      "from": "snapshot.tmp",
+      "to": "snapshot"
+    },
+    {
+      "i": 31,
+      "opIndex": 9,
+      "type": "fsyncDir",
+      "diskSeq": 22
+    },
+    {
+      "i": 32,
+      "opIndex": 9,
+      "type": "truncate",
+      "diskSeq": 23,
+      "file": "wal"
+    },
+    {
+      "i": 33,
+      "opIndex": 9,
+      "type": "fsync",
+      "diskSeq": 24,
+      "file": "wal"
+    },
+    {
+      "i": 34,
+      "opIndex": 10,
+      "type": "write",
+      "diskSeq": 25,
+      "file": "wal",
+      "bytesHex": "070000005653c2a402006b30763130"
+    },
+    {
+      "i": 35,
+      "opIndex": 10,
+      "type": "ack",
+      "key": "k0",
+      "value": "v10"
+    },
+    {
+      "i": 36,
+      "opIndex": 10,
+      "type": "fsync",
+      "diskSeq": 26,
+      "file": "wal"
+    },
+    {
+      "i": 37,
+      "opIndex": 11,
+      "type": "write",
+      "diskSeq": 27,
+      "file": "wal",
+      "bytesHex": "07000000a504796b02006b31763131"
+    },
+    {
+      "i": 38,
+      "opIndex": 11,
+      "type": "ack",
+      "key": "k1",
+      "value": "v11"
+    },
+    {
+      "i": 39,
+      "opIndex": 11,
+      "type": "fsync",
+      "diskSeq": 28,
+      "file": "wal"
+    },
+    {
+      "i": 40,
+      "opIndex": 12,
+      "type": "truncate",
+      "diskSeq": 29,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 41,
+      "opIndex": 12,
+      "type": "write",
+      "diskSeq": 30,
+      "file": "snapshot.tmp",
+      "bytesHex": "520000002ae562ed0800000002006b300300000076313002006b310300000076313102006b3202000000763102006b3302000000763602006b3402000000763702006b3502000000763802006b3602000000763502006b37020000007639"
+    },
+    {
+      "i": 42,
+      "opIndex": 12,
+      "type": "fsync",
+      "diskSeq": 31,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 43,
+      "opIndex": 12,
+      "type": "rename",
+      "diskSeq": 32,
+      "from": "snapshot.tmp",
+      "to": "snapshot"
+    },
+    {
+      "i": 44,
+      "opIndex": 12,
+      "type": "fsyncDir",
+      "diskSeq": 33
+    },
+    {
+      "i": 45,
+      "opIndex": 12,
+      "type": "truncate",
+      "diskSeq": 34,
+      "file": "wal"
+    },
+    {
+      "i": 46,
+      "opIndex": 12,
+      "type": "fsync",
+      "diskSeq": 35,
+      "file": "wal"
+    },
+    {
+      "i": 47,
+      "opIndex": 13,
+      "type": "write",
+      "diskSeq": 36,
+      "file": "wal",
+      "bytesHex": "07000000949d795802006b33763132"
+    },
+    {
+      "i": 48,
+      "opIndex": 13,
+      "type": "ack",
+      "key": "k3",
+      "value": "v12"
+    },
+    {
+      "i": 49,
+      "opIndex": 13,
+      "type": "fsync",
+      "diskSeq": 37,
+      "file": "wal"
+    },
+    {
+      "i": 50,
+      "opIndex": 14,
+      "type": "write",
+      "diskSeq": 38,
+      "file": "wal",
+      "bytesHex": "07000000553a1ca002006b37763133"
+    },
+    {
+      "i": 51,
+      "opIndex": 14,
+      "type": "ack",
+      "key": "k7",
+      "value": "v13"
+    },
+    {
+      "i": 52,
+      "opIndex": 14,
+      "type": "fsync",
+      "diskSeq": 39,
+      "file": "wal"
+    },
+    {
+      "i": 53,
+      "opIndex": 15,
+      "type": "write",
+      "diskSeq": 40,
+      "file": "wal",
+      "bytesHex": "07000000a1381ab102006b33763134"
+    },
+    {
+      "i": 54,
+      "opIndex": 15,
+      "type": "ack",
+      "key": "k3",
+      "value": "v14"
+    },
+    {
+      "i": 55,
+      "opIndex": 15,
+      "type": "fsync",
+      "diskSeq": 41,
+      "file": "wal"
+    },
+    {
+      "i": 56,
+      "opIndex": 16,
+      "type": "write",
+      "diskSeq": 42,
+      "file": "wal",
+      "bytesHex": "07000000d9a7a8d402006b30763135"
+    },
+    {
+      "i": 57,
+      "opIndex": 16,
+      "type": "ack",
+      "key": "k0",
+      "value": "v15"
+    },
+    {
+      "i": 58,
+      "opIndex": 16,
+      "type": "fsync",
+      "diskSeq": 43,
+      "file": "wal"
+    },
+    {
+      "i": 59,
+      "opIndex": 17,
+      "type": "write",
+      "diskSeq": 44,
+      "file": "wal",
+      "bytesHex": "0700000063f6a14d02006b30763136"
+    },
+    {
+      "i": 60,
+      "opIndex": 17,
+      "type": "ack",
+      "key": "k0",
+      "value": "v16"
+    },
+    {
+      "i": 61,
+      "opIndex": 17,
+      "type": "fsync",
+      "diskSeq": 45,
+      "file": "wal"
+    },
+    {
+      "i": 62,
+      "opIndex": 18,
+      "type": "truncate",
+      "diskSeq": 46,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 63,
+      "opIndex": 18,
+      "type": "write",
+      "diskSeq": 47,
+      "file": "snapshot.tmp",
+      "bytesHex": "54000000b9d3b5ba0800000002006b300300000076313602006b310300000076313102006b3202000000763102006b330300000076313402006b3402000000763702006b3502000000763802006b3602000000763502006b3703000000763133"
+    },
+    {
+      "i": 64,
+      "opIndex": 18,
+      "type": "fsync",
+      "diskSeq": 48,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 65,
+      "opIndex": 18,
+      "type": "rename",
+      "diskSeq": 49,
+      "from": "snapshot.tmp",
+      "to": "snapshot"
+    },
+    {
+      "i": 66,
+      "opIndex": 18,
+      "type": "fsyncDir",
+      "diskSeq": 50
+    },
+    {
+      "i": 67,
+      "opIndex": 18,
+      "type": "truncate",
+      "diskSeq": 51,
+      "file": "wal"
+    },
+    {
+      "i": 68,
+      "opIndex": 18,
+      "type": "fsync",
+      "diskSeq": 52,
+      "file": "wal"
+    },
+    {
+      "i": 69,
+      "opIndex": 19,
+      "type": "write",
+      "diskSeq": 53,
+      "file": "wal",
+      "bytesHex": "070000002999cd1f02006b36763137"
+    },
+    {
+      "i": 70,
+      "opIndex": 19,
+      "type": "ack",
+      "key": "k6",
+      "value": "v17"
+    },
+    {
+      "i": 71,
+      "opIndex": 19,
+      "type": "fsync",
+      "diskSeq": 54,
+      "file": "wal"
+    },
+    {
+      "i": 72,
+      "opIndex": 20,
+      "type": "truncate",
+      "diskSeq": 55,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 73,
+      "opIndex": 20,
+      "type": "write",
+      "diskSeq": 56,
+      "file": "snapshot.tmp",
+      "bytesHex": "55000000ba1861a00800000002006b300300000076313602006b310300000076313102006b3202000000763102006b330300000076313402006b3402000000763702006b3502000000763802006b360300000076313702006b3703000000763133"
+    },
+    {
+      "i": 74,
+      "opIndex": 20,
+      "type": "fsync",
+      "diskSeq": 57,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 75,
+      "opIndex": 20,
+      "type": "rename",
+      "diskSeq": 58,
+      "from": "snapshot.tmp",
+      "to": "snapshot"
+    },
+    {
+      "i": 76,
+      "opIndex": 20,
+      "type": "fsyncDir",
+      "diskSeq": 59
+    },
+    {
+      "i": 77,
+      "opIndex": 20,
+      "type": "truncate",
+      "diskSeq": 60,
+      "file": "wal"
+    },
+    {
+      "i": 78,
+      "opIndex": 20,
+      "type": "fsync",
+      "diskSeq": 61,
+      "file": "wal"
+    },
+    {
+      "i": 79,
+      "opIndex": 21,
+      "type": "write",
+      "diskSeq": 62,
+      "file": "wal",
+      "bytesHex": "0700000064db19aa02006b30763138"
+    },
+    {
+      "i": 80,
+      "opIndex": 21,
+      "type": "ack",
+      "key": "k0",
+      "value": "v18"
+    },
+    {
+      "i": 81,
+      "opIndex": 21,
+      "type": "fsync",
+      "diskSeq": 63,
+      "file": "wal"
+    },
+    {
+      "i": 82,
+      "opIndex": 22,
+      "type": "write",
+      "diskSeq": 64,
+      "file": "wal",
+      "bytesHex": "07000000a57c7c5202006b34763139"
+    },
+    {
+      "i": 83,
+      "opIndex": 22,
+      "type": "ack",
+      "key": "k4",
+      "value": "v19"
+    },
+    {
+      "i": 84,
+      "opIndex": 22,
+      "type": "fsync",
+      "diskSeq": 65,
+      "file": "wal"
+    },
+    {
+      "i": 85,
+      "opIndex": 23,
+      "type": "write",
+      "diskSeq": 66,
+      "file": "wal",
+      "bytesHex": "07000000a7f031b802006b35763230"
+    },
+    {
+      "i": 86,
+      "opIndex": 23,
+      "type": "ack",
+      "key": "k5",
+      "value": "v20"
+    },
+    {
+      "i": 87,
+      "opIndex": 23,
+      "type": "fsync",
+      "diskSeq": 67,
+      "file": "wal"
+    },
+    {
+      "i": 88,
+      "opIndex": 24,
+      "type": "truncate",
+      "diskSeq": 68,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 89,
+      "opIndex": 24,
+      "type": "write",
+      "diskSeq": 69,
+      "file": "snapshot.tmp",
+      "bytesHex": "570000007ddab51a0800000002006b300300000076313802006b310300000076313102006b3202000000763102006b330300000076313402006b340300000076313902006b350300000076323002006b360300000076313702006b3703000000763133"
+    },
+    {
+      "i": 90,
+      "opIndex": 24,
+      "type": "fsync",
+      "diskSeq": 70,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 91,
+      "opIndex": 24,
+      "type": "rename",
+      "diskSeq": 71,
+      "from": "snapshot.tmp",
+      "to": "snapshot"
+    },
+    {
+      "i": 92,
+      "opIndex": 24,
+      "type": "fsyncDir",
+      "diskSeq": 72
+    },
+    {
+      "i": 93,
+      "opIndex": 24,
+      "type": "truncate",
+      "diskSeq": 73,
+      "file": "wal"
+    },
+    {
+      "i": 94,
+      "opIndex": 24,
+      "type": "fsync",
+      "diskSeq": 74,
+      "file": "wal"
+    },
+    {
+      "i": 95,
+      "opIndex": 25,
+      "type": "write",
+      "diskSeq": 75,
+      "file": "wal",
+      "bytesHex": "07000000ba083f6502006b37763231"
+    },
+    {
+      "i": 96,
+      "opIndex": 25,
+      "type": "ack",
+      "key": "k7",
+      "value": "v21"
+    },
+    {
+      "i": 97,
+      "opIndex": 25,
+      "type": "fsync",
+      "diskSeq": 76,
+      "file": "wal"
+    },
+    {
+      "i": 98,
+      "opIndex": 26,
+      "type": "write",
+      "diskSeq": 77,
+      "file": "wal",
+      "bytesHex": "0700000057ce547302006b33763232"
+    },
+    {
+      "i": 99,
+      "opIndex": 26,
+      "type": "ack",
+      "key": "k3",
+      "value": "v22"
+    },
+    {
+      "i": 100,
+      "opIndex": 26,
+      "type": "fsync",
+      "diskSeq": 78,
+      "file": "wal"
+    },
+    {
+      "i": 101,
+      "opIndex": 27,
+      "type": "write",
+      "diskSeq": 79,
+      "file": "wal",
+      "bytesHex": "070000002f51e61602006b30763233"
+    },
+    {
+      "i": 102,
+      "opIndex": 27,
+      "type": "ack",
+      "key": "k0",
+      "value": "v23"
+    },
+    {
+      "i": 103,
+      "opIndex": 27,
+      "type": "fsync",
+      "diskSeq": 80,
+      "file": "wal"
+    },
+    {
+      "i": 104,
+      "opIndex": 28,
+      "type": "write",
+      "diskSeq": 81,
+      "file": "wal",
+      "bytesHex": "0700000035fc551502006b37763234"
+    },
+    {
+      "i": 105,
+      "opIndex": 28,
+      "type": "ack",
+      "key": "k7",
+      "value": "v24"
+    },
+    {
+      "i": 106,
+      "opIndex": 28,
+      "type": "fsync",
+      "diskSeq": 82,
+      "file": "wal"
+    },
+    {
+      "i": 107,
+      "opIndex": 29,
+      "type": "write",
+      "diskSeq": 83,
+      "file": "wal",
+      "bytesHex": "0700000028045bc802006b35763235"
+    },
+    {
+      "i": 108,
+      "opIndex": 29,
+      "type": "ack",
+      "key": "k5",
+      "value": "v25"
+    },
+    {
+      "i": 109,
+      "opIndex": 29,
+      "type": "fsync",
+      "diskSeq": 84,
+      "file": "wal"
+    },
+    {
+      "i": 110,
+      "opIndex": 30,
+      "type": "write",
+      "diskSeq": 85,
+      "file": "wal",
+      "bytesHex": "07000000a0a58c6602006b30763236"
+    },
+    {
+      "i": 111,
+      "opIndex": 30,
+      "type": "ack",
+      "key": "k0",
+      "value": "v26"
+    },
+    {
+      "i": 112,
+      "opIndex": 30,
+      "type": "fsync",
+      "diskSeq": 86,
+      "file": "wal"
+    },
+    {
+      "i": 113,
+      "opIndex": 31,
+      "type": "write",
+      "diskSeq": 87,
+      "file": "wal",
+      "bytesHex": "07000000eacae03402006b36763237"
+    },
+    {
+      "i": 114,
+      "opIndex": 31,
+      "type": "ack",
+      "key": "k6",
+      "value": "v27"
+    },
+    {
+      "i": 115,
+      "opIndex": 31,
+      "type": "fsync",
+      "diskSeq": 88,
+      "file": "wal"
+    },
+    {
+      "i": 116,
+      "opIndex": 32,
+      "type": "write",
+      "diskSeq": 89,
+      "file": "wal",
+      "bytesHex": "070000002c403d2b02006b32763238"
+    },
+    {
+      "i": 117,
+      "opIndex": 32,
+      "type": "ack",
+      "key": "k2",
+      "value": "v28"
+    },
+    {
+      "i": 118,
+      "opIndex": 32,
+      "type": "fsync",
+      "diskSeq": 90,
+      "file": "wal"
+    },
+    {
+      "i": 119,
+      "opIndex": 33,
+      "type": "write",
+      "diskSeq": 91,
+      "file": "wal",
+      "bytesHex": "070000008880e46b02006b37763239"
+    },
+    {
+      "i": 120,
+      "opIndex": 33,
+      "type": "ack",
+      "key": "k7",
+      "value": "v29"
+    },
+    {
+      "i": 121,
+      "opIndex": 33,
+      "type": "fsync",
+      "diskSeq": 92,
+      "file": "wal"
+    },
+    {
+      "i": 122,
+      "opIndex": 34,
+      "type": "write",
+      "diskSeq": 93,
+      "file": "wal",
+      "bytesHex": "070000005ff9fd3c02006b32763330"
+    },
+    {
+      "i": 123,
+      "opIndex": 34,
+      "type": "ack",
+      "key": "k2",
+      "value": "v30"
+    },
+    {
+      "i": 124,
+      "opIndex": 34,
+      "type": "fsync",
+      "diskSeq": 94,
+      "file": "wal"
+    },
+    {
+      "i": 125,
+      "opIndex": 35,
+      "type": "truncate",
+      "diskSeq": 95,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 126,
+      "opIndex": 35,
+      "type": "write",
+      "diskSeq": 96,
+      "file": "snapshot.tmp",
+      "bytesHex": "58000000a906190e0800000002006b300300000076323602006b310300000076313102006b320300000076333002006b330300000076323202006b340300000076313902006b350300000076323502006b360300000076323702006b3703000000763239"
+    },
+    {
+      "i": 127,
+      "opIndex": 35,
+      "type": "fsync",
+      "diskSeq": 97,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 128,
+      "opIndex": 35,
+      "type": "rename",
+      "diskSeq": 98,
+      "from": "snapshot.tmp",
+      "to": "snapshot"
+    },
+    {
+      "i": 129,
+      "opIndex": 35,
+      "type": "fsyncDir",
+      "diskSeq": 99
+    },
+    {
+      "i": 130,
+      "opIndex": 35,
+      "type": "truncate",
+      "diskSeq": 100,
+      "file": "wal"
+    },
+    {
+      "i": 131,
+      "opIndex": 35,
+      "type": "fsync",
+      "diskSeq": 101,
+      "file": "wal"
+    },
+    {
+      "i": 132,
+      "opIndex": 36,
+      "type": "write",
+      "diskSeq": 102,
+      "file": "wal",
+      "bytesHex": "07000000c9c9fa4b02006b32763331"
+    },
+    {
+      "i": 133,
+      "opIndex": 36,
+      "type": "ack",
+      "key": "k2",
+      "value": "v31"
+    },
+    {
+      "i": 134,
+      "opIndex": 36,
+      "type": "fsync",
+      "diskSeq": 103,
+      "file": "wal"
+    },
+    {
+      "i": 135,
+      "opIndex": 37,
+      "type": "write",
+      "diskSeq": 104,
+      "file": "wal",
+      "bytesHex": "07000000240f915d02006b36763332"
+    },
+    {
+      "i": 136,
+      "opIndex": 37,
+      "type": "ack",
+      "key": "k6",
+      "value": "v32"
+    },
+    {
+      "i": 137,
+      "opIndex": 37,
+      "type": "fsync",
+      "diskSeq": 105,
+      "file": "wal"
+    },
+    {
+      "i": 138,
+      "opIndex": 38,
+      "type": "write",
+      "diskSeq": 106,
+      "file": "wal",
+      "bytesHex": "07000000d7582a9202006b37763333"
+    },
+    {
+      "i": 139,
+      "opIndex": 38,
+      "type": "ack",
+      "key": "k7",
+      "value": "v33"
+    },
+    {
+      "i": 140,
+      "opIndex": 38,
+      "type": "fsync",
+      "diskSeq": 107,
+      "file": "wal"
+    },
+    {
+      "i": 141,
+      "opIndex": 39,
+      "type": "write",
+      "diskSeq": 108,
+      "file": "wal",
+      "bytesHex": "07000000a892252902006b31763334"
+    },
+    {
+      "i": 142,
+      "opIndex": 39,
+      "type": "ack",
+      "key": "k1",
+      "value": "v34"
+    },
+    {
+      "i": 143,
+      "opIndex": 39,
+      "type": "fsync",
+      "diskSeq": 109,
+      "file": "wal"
+    },
+    {
+      "i": 144,
+      "opIndex": 40,
+      "type": "write",
+      "diskSeq": 110,
+      "file": "wal",
+      "bytesHex": "070000000c52fc6902006b34763335"
+    },
+    {
+      "i": 145,
+      "opIndex": 40,
+      "type": "ack",
+      "key": "k4",
+      "value": "v35"
+    },
+    {
+      "i": 146,
+      "opIndex": 40,
+      "type": "fsync",
+      "diskSeq": 111,
+      "file": "wal"
+    },
+    {
+      "i": 147,
+      "opIndex": 41,
+      "type": "write",
+      "diskSeq": 112,
+      "file": "wal",
+      "bytesHex": "0700000058ac40e202006b37763336"
+    },
+    {
+      "i": 148,
+      "opIndex": 41,
+      "type": "ack",
+      "key": "k7",
+      "value": "v36"
+    },
+    {
+      "i": 149,
+      "opIndex": 41,
+      "type": "fsync",
+      "diskSeq": 113,
+      "file": "wal"
+    },
+    {
+      "i": 150,
+      "opIndex": 42,
+      "type": "write",
+      "diskSeq": 114,
+      "file": "wal",
+      "bytesHex": "07000000fc6c99a202006b32763337"
+    },
+    {
+      "i": 151,
+      "opIndex": 42,
+      "type": "ack",
+      "key": "k2",
+      "value": "v37"
+    },
+    {
+      "i": 152,
+      "opIndex": 42,
+      "type": "fsync",
+      "diskSeq": 115,
+      "file": "wal"
+    },
+    {
+      "i": 153,
+      "opIndex": 43,
+      "type": "write",
+      "diskSeq": 116,
+      "file": "wal",
+      "bytesHex": "07000000b12e4d1702006b34763338"
+    },
+    {
+      "i": 154,
+      "opIndex": 43,
+      "type": "ack",
+      "key": "k4",
+      "value": "v38"
+    },
+    {
+      "i": 155,
+      "opIndex": 43,
+      "type": "fsync",
+      "diskSeq": 117,
+      "file": "wal"
+    },
+    {
+      "i": 156,
+      "opIndex": 44,
+      "type": "truncate",
+      "diskSeq": 118,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 157,
+      "opIndex": 44,
+      "type": "write",
+      "diskSeq": 119,
+      "file": "snapshot.tmp",
+      "bytesHex": "5800000091c802ed0800000002006b300300000076323602006b310300000076333402006b320300000076333702006b330300000076323202006b340300000076333802006b350300000076323502006b360300000076333202006b3703000000763336"
+    },
+    {
+      "i": 158,
+      "opIndex": 44,
+      "type": "fsync",
+      "diskSeq": 120,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 159,
+      "opIndex": 44,
+      "type": "rename",
+      "diskSeq": 121,
+      "from": "snapshot.tmp",
+      "to": "snapshot"
+    },
+    {
+      "i": 160,
+      "opIndex": 44,
+      "type": "fsyncDir",
+      "diskSeq": 122
+    },
+    {
+      "i": 161,
+      "opIndex": 44,
+      "type": "truncate",
+      "diskSeq": 123,
+      "file": "wal"
+    },
+    {
+      "i": 162,
+      "opIndex": 44,
+      "type": "fsync",
+      "diskSeq": 124,
+      "file": "wal"
+    },
+    {
+      "i": 163,
+      "opIndex": 45,
+      "type": "write",
+      "diskSeq": 125,
+      "file": "wal",
+      "bytesHex": "07000000acd643ca02006b36763339"
+    },
+    {
+      "i": 164,
+      "opIndex": 45,
+      "type": "ack",
+      "key": "k6",
+      "value": "v39"
+    },
+    {
+      "i": 165,
+      "opIndex": 45,
+      "type": "fsync",
+      "diskSeq": 126,
+      "file": "wal"
+    },
+    {
+      "i": 166,
+      "opIndex": 46,
+      "type": "write",
+      "diskSeq": 127,
+      "file": "wal",
+      "bytesHex": "07000000cff8defc02006b36763430"
+    },
+    {
+      "i": 167,
+      "opIndex": 46,
+      "type": "ack",
+      "key": "k6",
+      "value": "v40"
+    },
+    {
+      "i": 168,
+      "opIndex": 46,
+      "type": "fsync",
+      "diskSeq": 128,
+      "file": "wal"
+    },
+    {
+      "i": 169,
+      "opIndex": 47,
+      "type": "write",
+      "diskSeq": 129,
+      "file": "wal",
+      "bytesHex": "070000006b3807bc02006b33763431"
+    },
+    {
+      "i": 170,
+      "opIndex": 47,
+      "type": "ack",
+      "key": "k3",
+      "value": "v41"
+    },
+    {
+      "i": 171,
+      "opIndex": 47,
+      "type": "fsync",
+      "diskSeq": 130,
+      "file": "wal"
+    },
+    {
+      "i": 172,
+      "opIndex": 48,
+      "type": "write",
+      "diskSeq": 131,
+      "file": "wal",
+      "bytesHex": "07000000e399d01202006b36763432"
+    },
+    {
+      "i": 173,
+      "opIndex": 48,
+      "type": "ack",
+      "key": "k6",
+      "value": "v42"
+    },
+    {
+      "i": 174,
+      "opIndex": 48,
+      "type": "fsync",
+      "diskSeq": 132,
+      "file": "wal"
+    },
+    {
+      "i": 175,
+      "opIndex": 49,
+      "type": "write",
+      "diskSeq": 133,
+      "file": "wal",
+      "bytesHex": "0700000010ce6bdd02006b37763433"
+    },
+    {
+      "i": 176,
+      "opIndex": 49,
+      "type": "ack",
+      "key": "k7",
+      "value": "v43"
+    },
+    {
+      "i": 177,
+      "opIndex": 49,
+      "type": "fsync",
+      "diskSeq": 134,
+      "file": "wal"
+    },
+    {
+      "i": 178,
+      "opIndex": 50,
+      "type": "write",
+      "diskSeq": 135,
+      "file": "wal",
+      "bytesHex": "070000000a63d8de02006b30763434"
+    },
+    {
+      "i": 179,
+      "opIndex": 50,
+      "type": "ack",
+      "key": "k0",
+      "value": "v44"
+    },
+    {
+      "i": 180,
+      "opIndex": 50,
+      "type": "fsync",
+      "diskSeq": 136,
+      "file": "wal"
+    },
+    {
+      "i": 181,
+      "opIndex": 51,
+      "type": "write",
+      "diskSeq": 137,
+      "file": "wal",
+      "bytesHex": "070000009c53dfa902006b30763435"
+    },
+    {
+      "i": 182,
+      "opIndex": 51,
+      "type": "ack",
+      "key": "k0",
+      "value": "v45"
+    },
+    {
+      "i": 183,
+      "opIndex": 51,
+      "type": "fsync",
+      "diskSeq": 138,
+      "file": "wal"
+    },
+    {
+      "i": 184,
+      "opIndex": 52,
+      "type": "write",
+      "diskSeq": 139,
+      "file": "wal",
+      "bytesHex": "07000000fa5dbd1502006b36763436"
+    },
+    {
+      "i": 185,
+      "opIndex": 52,
+      "type": "ack",
+      "key": "k6",
+      "value": "v46"
+    },
+    {
+      "i": 186,
+      "opIndex": 52,
+      "type": "fsync",
+      "diskSeq": 140,
+      "file": "wal"
+    },
+    {
+      "i": 187,
+      "opIndex": 53,
+      "type": "write",
+      "diskSeq": 141,
+      "file": "wal",
+      "bytesHex": "070000003bfad8ed02006b32763437"
+    },
+    {
+      "i": 188,
+      "opIndex": 53,
+      "type": "ack",
+      "key": "k2",
+      "value": "v47"
+    },
+    {
+      "i": 189,
+      "opIndex": 53,
+      "type": "fsync",
+      "diskSeq": 142,
+      "file": "wal"
+    },
+    {
+      "i": 190,
+      "opIndex": 54,
+      "type": "write",
+      "diskSeq": 143,
+      "file": "wal",
+      "bytesHex": "0700000013dfb0e002006b35763438"
+    },
+    {
+      "i": 191,
+      "opIndex": 54,
+      "type": "ack",
+      "key": "k5",
+      "value": "v48"
+    },
+    {
+      "i": 192,
+      "opIndex": 54,
+      "type": "fsync",
+      "diskSeq": 144,
+      "file": "wal"
+    },
+    {
+      "i": 193,
+      "opIndex": 55,
+      "type": "write",
+      "diskSeq": 145,
+      "file": "wal",
+      "bytesHex": "07000000d278d51802006b31763439"
+    },
+    {
+      "i": 194,
+      "opIndex": 55,
+      "type": "ack",
+      "key": "k1",
+      "value": "v49"
+    },
+    {
+      "i": 195,
+      "opIndex": 55,
+      "type": "fsync",
+      "diskSeq": 146,
+      "file": "wal"
+    },
+    {
+      "i": 196,
+      "opIndex": 56,
+      "type": "write",
+      "diskSeq": 147,
+      "file": "wal",
+      "bytesHex": "07000000ebae795d02006b37763530"
+    },
+    {
+      "i": 197,
+      "opIndex": 56,
+      "type": "ack",
+      "key": "k7",
+      "value": "v50"
+    },
+    {
+      "i": 198,
+      "opIndex": 56,
+      "type": "fsync",
+      "diskSeq": 148,
+      "file": "wal"
+    },
+    {
+      "i": 199,
+      "opIndex": 57,
+      "type": "write",
+      "diskSeq": 149,
+      "file": "wal",
+      "bytesHex": "07000000c4a6a9b702006b30763531"
+    },
+    {
+      "i": 200,
+      "opIndex": 57,
+      "type": "ack",
+      "key": "k0",
+      "value": "v51"
+    },
+    {
+      "i": 201,
+      "opIndex": 57,
+      "type": "fsync",
+      "diskSeq": 150,
+      "file": "wal"
+    },
+    {
+      "i": 202,
+      "opIndex": 58,
+      "type": "write",
+      "diskSeq": 151,
+      "file": "wal",
+      "bytesHex": "07000000c7cf77b302006b37763532"
+    },
+    {
+      "i": 203,
+      "opIndex": 58,
+      "type": "ack",
+      "key": "k7",
+      "value": "v52"
+    },
+    {
+      "i": 204,
+      "opIndex": 58,
+      "type": "fsync",
+      "diskSeq": 152,
+      "file": "wal"
+    },
+    {
+      "i": 205,
+      "opIndex": 59,
+      "type": "truncate",
+      "diskSeq": 153,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 206,
+      "opIndex": 59,
+      "type": "write",
+      "diskSeq": 154,
+      "file": "snapshot.tmp",
+      "bytesHex": "58000000467ee8770800000002006b300300000076353102006b310300000076343902006b320300000076343702006b330300000076343102006b340300000076333802006b350300000076343802006b360300000076343602006b3703000000763532"
+    },
+    {
+      "i": 207,
+      "opIndex": 59,
+      "type": "fsync",
+      "diskSeq": 155,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 208,
+      "opIndex": 59,
+      "type": "rename",
+      "diskSeq": 156,
+      "from": "snapshot.tmp",
+      "to": "snapshot"
+    },
+    {
+      "i": 209,
+      "opIndex": 59,
+      "type": "fsyncDir",
+      "diskSeq": 157
+    },
+    {
+      "i": 210,
+      "opIndex": 59,
+      "type": "truncate",
+      "diskSeq": 158,
+      "file": "wal"
+    },
+    {
+      "i": 211,
+      "opIndex": 59,
+      "type": "fsync",
+      "diskSeq": 159,
+      "file": "wal"
+    },
+    {
+      "i": 212,
+      "opIndex": 60,
+      "type": "write",
+      "diskSeq": 160,
+      "file": "wal",
+      "bytesHex": "07000000bf50c5d602006b34763533"
+    },
+    {
+      "i": 213,
+      "opIndex": 60,
+      "type": "ack",
+      "key": "k4",
+      "value": "v53"
+    },
+    {
+      "i": 214,
+      "opIndex": 60,
+      "type": "fsync",
+      "diskSeq": 161,
+      "file": "wal"
+    },
+    {
+      "i": 215,
+      "opIndex": 61,
+      "type": "write",
+      "diskSeq": 162,
+      "file": "wal",
+      "bytesHex": "07000000970da8e202006b36763534"
+    },
+    {
+      "i": 216,
+      "opIndex": 61,
+      "type": "ack",
+      "key": "k6",
+      "value": "v54"
+    },
+    {
+      "i": 217,
+      "opIndex": 61,
+      "type": "fsync",
+      "diskSeq": 163,
+      "file": "wal"
+    },
+    {
+      "i": 218,
+      "opIndex": 62,
+      "type": "write",
+      "diskSeq": 164,
+      "file": "wal",
+      "bytesHex": "070000008af5a63f02006b34763535"
+    },
+    {
+      "i": 219,
+      "opIndex": 62,
+      "type": "ack",
+      "key": "k4",
+      "value": "v55"
+    },
+    {
+      "i": 220,
+      "opIndex": 62,
+      "type": "fsync",
+      "diskSeq": 165,
+      "file": "wal"
+    },
+    {
+      "i": 221,
+      "opIndex": 63,
+      "type": "truncate",
+      "diskSeq": 166,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 222,
+      "opIndex": 63,
+      "type": "write",
+      "diskSeq": 167,
+      "file": "snapshot.tmp",
+      "bytesHex": "5800000030d97ac30800000002006b300300000076353102006b310300000076343902006b320300000076343702006b330300000076343102006b340300000076353502006b350300000076343802006b360300000076353402006b3703000000763532"
+    },
+    {
+      "i": 223,
+      "opIndex": 63,
+      "type": "fsync",
+      "diskSeq": 168,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 224,
+      "opIndex": 63,
+      "type": "rename",
+      "diskSeq": 169,
+      "from": "snapshot.tmp",
+      "to": "snapshot"
+    },
+    {
+      "i": 225,
+      "opIndex": 63,
+      "type": "fsyncDir",
+      "diskSeq": 170
+    },
+    {
+      "i": 226,
+      "opIndex": 63,
+      "type": "truncate",
+      "diskSeq": 171,
+      "file": "wal"
+    },
+    {
+      "i": 227,
+      "opIndex": 63,
+      "type": "fsync",
+      "diskSeq": 172,
+      "file": "wal"
+    },
+    {
+      "i": 228,
+      "opIndex": 64,
+      "type": "write",
+      "diskSeq": 173,
+      "file": "wal",
+      "bytesHex": "07000000899c783b02006b33763536"
+    },
+    {
+      "i": 229,
+      "opIndex": 64,
+      "type": "ack",
+      "key": "k3",
+      "value": "v56"
+    },
+    {
+      "i": 230,
+      "opIndex": 64,
+      "type": "fsync",
+      "diskSeq": 174,
+      "file": "wal"
+    },
+    {
+      "i": 231,
+      "opIndex": 65,
+      "type": "write",
+      "diskSeq": 175,
+      "file": "wal",
+      "bytesHex": "07000000a694a8d102006b34763537"
+    },
+    {
+      "i": 232,
+      "opIndex": 65,
+      "type": "ack",
+      "key": "k4",
+      "value": "v57"
+    },
+    {
+      "i": 233,
+      "opIndex": 65,
+      "type": "fsync",
+      "diskSeq": 176,
+      "file": "wal"
+    },
+    {
+      "i": 234,
+      "opIndex": 66,
+      "type": "write",
+      "diskSeq": 177,
+      "file": "wal",
+      "bytesHex": "070000003789174102006b34763538"
+    },
+    {
+      "i": 235,
+      "opIndex": 66,
+      "type": "ack",
+      "key": "k4",
+      "value": "v58"
+    },
+    {
+      "i": 236,
+      "opIndex": 66,
+      "type": "fsync",
+      "diskSeq": 178,
+      "file": "wal"
+    },
+    {
+      "i": 237,
+      "opIndex": 67,
+      "type": "write",
+      "diskSeq": 179,
+      "file": "wal",
+      "bytesHex": "070000007de67b1302006b32763539"
+    },
+    {
+      "i": 238,
+      "opIndex": 67,
+      "type": "ack",
+      "key": "k2",
+      "value": "v59"
+    },
+    {
+      "i": 239,
+      "opIndex": 67,
+      "type": "fsync",
+      "diskSeq": 180,
+      "file": "wal"
+    },
+    {
+      "i": 240,
+      "opIndex": 68,
+      "type": "write",
+      "diskSeq": 181,
+      "file": "wal",
+      "bytesHex": "0700000028fd547602006b37763630"
+    },
+    {
+      "i": 241,
+      "opIndex": 68,
+      "type": "ack",
+      "key": "k7",
+      "value": "v60"
+    },
+    {
+      "i": 242,
+      "opIndex": 68,
+      "type": "fsync",
+      "diskSeq": 182,
+      "file": "wal"
+    },
+    {
+      "i": 243,
+      "opIndex": 69,
+      "type": "write",
+      "diskSeq": 183,
+      "file": "wal",
+      "bytesHex": "070000005062e61302006b34763631"
+    },
+    {
+      "i": 244,
+      "opIndex": 69,
+      "type": "ack",
+      "key": "k4",
+      "value": "v61"
+    },
+    {
+      "i": 245,
+      "opIndex": 69,
+      "type": "fsync",
+      "diskSeq": 184,
+      "file": "wal"
+    },
+    {
+      "i": 246,
+      "opIndex": 70,
+      "type": "write",
+      "diskSeq": 185,
+      "file": "wal",
+      "bytesHex": "07000000d8c331bd02006b31763632"
+    },
+    {
+      "i": 247,
+      "opIndex": 70,
+      "type": "ack",
+      "key": "k1",
+      "value": "v62"
+    },
+    {
+      "i": 248,
+      "opIndex": 70,
+      "type": "fsync",
+      "diskSeq": 186,
+      "file": "wal"
+    },
+    {
+      "i": 249,
+      "opIndex": 71,
+      "type": "write",
+      "diskSeq": 187,
+      "file": "wal",
+      "bytesHex": "07000000f7cbe15702006b36763633"
+    },
+    {
+      "i": 250,
+      "opIndex": 71,
+      "type": "ack",
+      "key": "k6",
+      "value": "v63"
+    },
+    {
+      "i": 251,
+      "opIndex": 71,
+      "type": "fsync",
+      "diskSeq": 188,
+      "file": "wal"
+    },
+    {
+      "i": 252,
+      "opIndex": 72,
+      "type": "write",
+      "diskSeq": 189,
+      "file": "wal",
+      "bytesHex": "070000003139397102006b37763634"
+    },
+    {
+      "i": 253,
+      "opIndex": 72,
+      "type": "ack",
+      "key": "k7",
+      "value": "v64"
+    },
+    {
+      "i": 254,
+      "opIndex": 72,
+      "type": "fsync",
+      "diskSeq": 190,
+      "file": "wal"
+    },
+    {
+      "i": 255,
+      "opIndex": 73,
+      "type": "write",
+      "diskSeq": 191,
+      "file": "wal",
+      "bytesHex": "07000000c26e82be02006b36763635"
+    },
+    {
+      "i": 256,
+      "opIndex": 73,
+      "type": "ack",
+      "key": "k6",
+      "value": "v65"
+    },
+    {
+      "i": 257,
+      "opIndex": 73,
+      "type": "fsync",
+      "diskSeq": 192,
+      "file": "wal"
+    },
+    {
+      "i": 258,
+      "opIndex": 74,
+      "type": "write",
+      "diskSeq": 193,
+      "file": "wal",
+      "bytesHex": "070000002fa8e9a802006b32763636"
+    },
+    {
+      "i": 259,
+      "opIndex": 74,
+      "type": "ack",
+      "key": "k2",
+      "value": "v66"
+    },
+    {
+      "i": 260,
+      "opIndex": 74,
+      "type": "fsync",
+      "diskSeq": 194,
+      "file": "wal"
+    },
+    {
+      "i": 261,
+      "opIndex": 75,
+      "type": "write",
+      "diskSeq": 195,
+      "file": "wal",
+      "bytesHex": "070000008b6830e802006b37763637"
+    },
+    {
+      "i": 262,
+      "opIndex": 75,
+      "type": "ack",
+      "key": "k7",
+      "value": "v67"
+    },
+    {
+      "i": 263,
+      "opIndex": 75,
+      "type": "fsync",
+      "diskSeq": 196,
+      "file": "wal"
+    },
+    {
+      "i": 264,
+      "opIndex": 76,
+      "type": "write",
+      "diskSeq": 197,
+      "file": "wal",
+      "bytesHex": "070000004de2edf702006b33763638"
+    },
+    {
+      "i": 265,
+      "opIndex": 76,
+      "type": "ack",
+      "key": "k3",
+      "value": "v68"
+    },
+    {
+      "i": 266,
+      "opIndex": 76,
+      "type": "fsync",
+      "diskSeq": 198,
+      "file": "wal"
+    },
+    {
+      "i": 267,
+      "opIndex": 77,
+      "type": "write",
+      "diskSeq": 199,
+      "file": "wal",
+      "bytesHex": "070000008c45880f02006b37763639"
+    },
+    {
+      "i": 268,
+      "opIndex": 77,
+      "type": "ack",
+      "key": "k7",
+      "value": "v69"
+    },
+    {
+      "i": 269,
+      "opIndex": 77,
+      "type": "fsync",
+      "diskSeq": 200,
+      "file": "wal"
+    },
+    {
+      "i": 270,
+      "opIndex": 78,
+      "type": "write",
+      "diskSeq": 201,
+      "file": "wal",
+      "bytesHex": "070000003e5b2de002006b33763730"
+    },
+    {
+      "i": 271,
+      "opIndex": 78,
+      "type": "ack",
+      "key": "k3",
+      "value": "v70"
+    },
+    {
+      "i": 272,
+      "opIndex": 78,
+      "type": "fsync",
+      "diskSeq": 202,
+      "file": "wal"
+    },
+    {
+      "i": 273,
+      "opIndex": 79,
+      "type": "write",
+      "diskSeq": 203,
+      "file": "wal",
+      "bytesHex": "07000000fffc481802006b37763731"
+    },
+    {
+      "i": 274,
+      "opIndex": 79,
+      "type": "ack",
+      "key": "k7",
+      "value": "v71"
+    },
+    {
+      "i": 275,
+      "opIndex": 79,
+      "type": "fsync",
+      "diskSeq": 204,
+      "file": "wal"
+    },
+    {
+      "i": 276,
+      "opIndex": 80,
+      "type": "write",
+      "diskSeq": 205,
+      "file": "wal",
+      "bytesHex": "0700000020cafd3902006b36763732"
+    },
+    {
+      "i": 277,
+      "opIndex": 80,
+      "type": "ack",
+      "key": "k6",
+      "value": "v72"
+    },
+    {
+      "i": 278,
+      "opIndex": 80,
+      "type": "fsync",
+      "diskSeq": 206,
+      "file": "wal"
+    },
+    {
+      "i": 279,
+      "opIndex": 81,
+      "type": "write",
+      "diskSeq": 207,
+      "file": "wal",
+      "bytesHex": "07000000e16d98c102006b32763733"
+    },
+    {
+      "i": 280,
+      "opIndex": 81,
+      "type": "ack",
+      "key": "k2",
+      "value": "v73"
+    },
+    {
+      "i": 281,
+      "opIndex": 81,
+      "type": "fsync",
+      "diskSeq": 208,
+      "file": "wal"
+    },
+    {
+      "i": 282,
+      "opIndex": 82,
+      "type": "write",
+      "diskSeq": 209,
+      "file": "wal",
+      "bytesHex": "07000000ac57494d02006b31763734"
+    },
+    {
+      "i": 283,
+      "opIndex": 82,
+      "type": "ack",
+      "key": "k1",
+      "value": "v74"
+    },
+    {
+      "i": 284,
+      "opIndex": 82,
+      "type": "fsync",
+      "diskSeq": 210,
+      "file": "wal"
+    },
+    {
+      "i": 285,
+      "opIndex": 83,
+      "type": "write",
+      "diskSeq": 211,
+      "file": "wal",
+      "bytesHex": "07000000e638251f02006b37763735"
+    },
+    {
+      "i": 286,
+      "opIndex": 83,
+      "type": "ack",
+      "key": "k7",
+      "value": "v75"
+    },
+    {
+      "i": 287,
+      "opIndex": 83,
+      "type": "fsync",
+      "diskSeq": 212,
+      "file": "wal"
+    },
+    {
+      "i": 288,
+      "opIndex": 84,
+      "type": "write",
+      "diskSeq": 213,
+      "file": "wal",
+      "bytesHex": "070000006e99f2b102006b32763736"
+    },
+    {
+      "i": 289,
+      "opIndex": 84,
+      "type": "ack",
+      "key": "k2",
+      "value": "v76"
+    },
+    {
+      "i": 290,
+      "opIndex": 84,
+      "type": "fsync",
+      "diskSeq": 214,
+      "file": "wal"
+    },
+    {
+      "i": 291,
+      "opIndex": 85,
+      "type": "write",
+      "diskSeq": 215,
+      "file": "wal",
+      "bytesHex": "070000007361fc6c02006b30763737"
+    },
+    {
+      "i": 292,
+      "opIndex": 85,
+      "type": "ack",
+      "key": "k0",
+      "value": "v77"
+    },
+    {
+      "i": 293,
+      "opIndex": 85,
+      "type": "fsync",
+      "diskSeq": 216,
+      "file": "wal"
+    },
+    {
+      "i": 294,
+      "opIndex": 86,
+      "type": "write",
+      "diskSeq": 217,
+      "file": "wal",
+      "bytesHex": "07000000e27c43fc02006b30763738"
+    },
+    {
+      "i": 295,
+      "opIndex": 86,
+      "type": "ack",
+      "key": "k0",
+      "value": "v78"
+    },
+    {
+      "i": 296,
+      "opIndex": 86,
+      "type": "fsync",
+      "diskSeq": 218,
+      "file": "wal"
+    },
+    {
+      "i": 297,
+      "opIndex": 87,
+      "type": "write",
+      "diskSeq": 219,
+      "file": "wal",
+      "bytesHex": "0700000046bc9abc02006b35763739"
+    },
+    {
+      "i": 298,
+      "opIndex": 87,
+      "type": "ack",
+      "key": "k5",
+      "value": "v79"
+    },
+    {
+      "i": 299,
+      "opIndex": 87,
+      "type": "fsync",
+      "diskSeq": 220,
+      "file": "wal"
+    },
+    {
+      "i": 300,
+      "opIndex": 88,
+      "type": "write",
+      "diskSeq": 221,
+      "file": "wal",
+      "bytesHex": "07000000c3b76b5002006b36763830"
+    },
+    {
+      "i": 301,
+      "opIndex": 88,
+      "type": "ack",
+      "key": "k6",
+      "value": "v80"
+    },
+    {
+      "i": 302,
+      "opIndex": 88,
+      "type": "fsync",
+      "diskSeq": 222,
+      "file": "wal"
+    },
+    {
+      "i": 303,
+      "opIndex": 89,
+      "type": "write",
+      "diskSeq": 223,
+      "file": "wal",
+      "bytesHex": "0700000055876c2702006b36763831"
+    },
+    {
+      "i": 304,
+      "opIndex": 89,
+      "type": "ack",
+      "key": "k6",
+      "value": "v81"
+    },
+    {
+      "i": 305,
+      "opIndex": 89,
+      "type": "fsync",
+      "diskSeq": 224,
+      "file": "wal"
+    },
+    {
+      "i": 306,
+      "opIndex": 90,
+      "type": "truncate",
+      "diskSeq": 225,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 307,
+      "opIndex": 90,
+      "type": "write",
+      "diskSeq": 226,
+      "file": "snapshot.tmp",
+      "bytesHex": "58000000b051815c0800000002006b300300000076373802006b310300000076373402006b320300000076373602006b330300000076373002006b340300000076363102006b350300000076373902006b360300000076383102006b3703000000763735"
+    },
+    {
+      "i": 308,
+      "opIndex": 90,
+      "type": "fsync",
+      "diskSeq": 227,
+      "file": "snapshot.tmp"
+    },
+    {
+      "i": 309,
+      "opIndex": 90,
+      "type": "rename",
+      "diskSeq": 228,
+      "from": "snapshot.tmp",
+      "to": "snapshot"
+    },
+    {
+      "i": 310,
+      "opIndex": 90,
+      "type": "fsyncDir",
+      "diskSeq": 229
+    },
+    {
+      "i": 311,
+      "opIndex": 90,
+      "type": "truncate",
+      "diskSeq": 230,
+      "file": "wal"
+    },
+    {
+      "i": 312,
+      "opIndex": 90,
+      "type": "fsync",
+      "diskSeq": 231,
+      "file": "wal"
+    },
+    {
+      "i": 313,
+      "opIndex": 91,
+      "type": "write",
+      "diskSeq": 232,
+      "file": "wal",
+      "bytesHex": "070000000179d0ac02006b35763832"
+    },
+    {
+      "i": 314,
+      "opIndex": 91,
+      "type": "ack",
+      "key": "k5",
+      "value": "v82"
+    },
+    {
+      "i": 315,
+      "opIndex": 91,
+      "type": "fsync",
+      "diskSeq": 233,
+      "file": "wal"
+    },
+    {
+      "i": 316,
+      "opIndex": 92,
+      "type": "write",
+      "diskSeq": 234,
+      "file": "wal",
+      "bytesHex": "07000000c0deb55402006b31763833"
+    },
+    {
+      "i": 317,
+      "opIndex": 92,
+      "type": "ack",
+      "key": "k1",
+      "value": "v83"
+    },
+    {
+      "i": 318,
+      "opIndex": 92,
+      "type": "fsync",
+      "diskSeq": 235,
+      "file": "wal"
+    },
+    {
+      "i": 319,
+      "opIndex": 93,
+      "type": "write",
+      "diskSeq": 236,
+      "file": "wal",
+      "bytesHex": "07000000634bd1ca02006b31763834"
+    },
+    {
+      "i": 320,
+      "opIndex": 93,
+      "type": "ack",
+      "key": "k1",
+      "value": "v84"
+    },
+    {
+      "i": 321,
+      "opIndex": 93,
+      "type": "fsync",
+      "diskSeq": 237,
+      "file": "wal"
+    },
+    {
+      "i": 322,
+      "opIndex": 94,
+      "type": "write",
+      "diskSeq": 238,
+      "file": "wal",
+      "bytesHex": "070000001bd463af02006b32763835"
+    },
+    {
+      "i": 323,
+      "opIndex": 94,
+      "type": "ack",
+      "key": "k2",
+      "value": "v85"
+    },
+    {
+      "i": 324,
+      "opIndex": 94,
+      "type": "fsync",
+      "diskSeq": 239,
+      "file": "wal"
+    },
+    {
+      "i": 325,
+      "opIndex": 95,
+      "type": "write",
+      "diskSeq": 240,
+      "file": "wal",
+      "bytesHex": "070000007dda011302006b34763836"
+    },
+    {
+      "i": 326,
+      "opIndex": 95,
+      "type": "ack",
+      "key": "k4",
+      "value": "v86"
+    },
+    {
+      "i": 327,
+      "opIndex": 95,
+      "type": "fsync",
+      "diskSeq": 241,
+      "file": "wal"
+    },
+    {
+      "i": 328,
+      "opIndex": 96,
+      "type": "write",
+      "diskSeq": 242,
+      "file": "wal",
+      "bytesHex": "07000000bc7d64eb02006b30763837"
+    },
+    {
+      "i": 329,
+      "opIndex": 96,
+      "type": "ack",
+      "key": "k0",
+      "value": "v87"
+    },
+    {
+      "i": 330,
+      "opIndex": 96,
+      "type": "fsync",
+      "diskSeq": 243,
+      "file": "wal"
+    },
+    {
+      "i": 331,
+      "opIndex": 97,
+      "type": "write",
+      "diskSeq": 244,
+      "file": "wal",
+      "bytesHex": "070000002d60db7b02006b30763838"
+    },
+    {
+      "i": 332,
+      "opIndex": 97,
+      "type": "ack",
+      "key": "k0",
+      "value": "v88"
+    },
+    {
+      "i": 333,
+      "opIndex": 97,
+      "type": "fsync",
+      "diskSeq": 245,
+      "file": "wal"
+    },
+    {
+      "i": 334,
+      "opIndex": 98,
+      "type": "write",
+      "diskSeq": 246,
+      "file": "wal",
+      "bytesHex": "07000000bb50dc0c02006b30763839"
+    },
+    {
+      "i": 335,
+      "opIndex": 98,
+      "type": "ack",
+      "key": "k0",
+      "value": "v89"
+    },
+    {
+      "i": 336,
+      "opIndex": 98,
+      "type": "fsync",
+      "diskSeq": 247,
+      "file": "wal"
+    },
+    {
+      "i": 337,
+      "opIndex": 99,
+      "type": "write",
+      "diskSeq": 248,
+      "file": "wal",
+      "bytesHex": "070000005ed91b6c02006b30763930"
+    },
+    {
+      "i": 338,
+      "opIndex": 99,
+      "type": "ack",
+      "key": "k0",
+      "value": "v90"
+    },
+    {
+      "i": 339,
+      "opIndex": 99,
+      "type": "fsync",
+      "diskSeq": 249,
+      "file": "wal"
+    },
+    {
+      "i": 340,
+      "opIndex": 100,
+      "type": "write",
+      "diskSeq": 250,
+      "file": "wal",
+      "bytesHex": "07000000c8e91c1b02006b30763931"
+    },
+    {
+      "i": 341,
+      "opIndex": 100,
+      "type": "ack",
+      "key": "k0",
+      "value": "v91"
+    },
+    {
+      "i": 342,
+      "opIndex": 100,
+      "type": "fsync",
+      "diskSeq": 251,
+      "file": "wal"
+    },
+    {
+      "i": 343,
+      "opIndex": 101,
+      "type": "write",
+      "diskSeq": 252,
+      "file": "wal",
+      "bytesHex": "07000000252f770d02006b34763932"
+    },
+    {
+      "i": 344,
+      "opIndex": 101,
+      "type": "ack",
+      "key": "k4",
+      "value": "v92"
+    },
+    {
+      "i": 345,
+      "opIndex": 101,
+      "type": "fsync",
+      "diskSeq": 253,
+      "file": "wal"
+    },
+    {
+      "i": 346,
+      "opIndex": 102,
+      "type": "write",
+      "diskSeq": 254,
+      "file": "wal",
+      "bytesHex": "07000000e48812f502006b30763933"
+    },
+    {
+      "i": 347,
+      "opIndex": 102,
+      "type": "ack",
+      "key": "k0",
+      "value": "v93"
+    },
+    {
+      "i": 348,
+      "opIndex": 102,
+      "type": "fsync",
+      "diskSeq": 255,
+      "file": "wal"
+    },
+    {
+      "i": 349,
+      "opIndex": 103,
+      "type": "write",
+      "diskSeq": 256,
+      "file": "wal",
+      "bytesHex": "07000000108a14e402006b34763934"
+    },
+    {
+      "i": 350,
+      "opIndex": 103,
+      "type": "ack",
+      "key": "k4",
+      "value": "v94"
+    },
+    {
+      "i": 351,
+      "opIndex": 103,
+      "type": "fsync",
+      "diskSeq": 257,
+      "file": "wal"
+    },
+    {
+      "i": 352,
+      "opIndex": 104,
+      "type": "write",
+      "diskSeq": 258,
+      "file": "wal",
+      "bytesHex": "07000000b44acda402006b31763935"
+    },
+    {
+      "i": 353,
+      "opIndex": 104,
+      "type": "ack",
+      "key": "k1",
+      "value": "v95"
+    },
+    {
+      "i": 354,
+      "opIndex": 104,
+      "type": "fsync",
+      "diskSeq": 259,
+      "file": "wal"
+    },
+    {
+      "i": 355,
+      "opIndex": 105,
+      "type": "write",
+      "diskSeq": 260,
+      "file": "wal",
+      "bytesHex": "070000003ceb1a0a02006b34763936"
+    },
+    {
+      "i": 356,
+      "opIndex": 105,
+      "type": "ack",
+      "key": "k4",
+      "value": "v96"
+    },
+    {
+      "i": 357,
+      "opIndex": 105,
+      "type": "fsync",
+      "diskSeq": 261,
+      "file": "wal"
+    },
+    {
+      "i": 358,
+      "opIndex": 106,
+      "type": "write",
+      "diskSeq": 262,
+      "file": "wal",
+      "bytesHex": "07000000fd4c7ff202006b30763937"
+    },
+    {
+      "i": 359,
+      "opIndex": 106,
+      "type": "ack",
+      "key": "k0",
+      "value": "v97"
+    },
+    {
+      "i": 360,
+      "opIndex": 106,
+      "type": "fsync",
+      "diskSeq": 263,
+      "file": "wal"
+    },
+    {
+      "i": 361,
+      "opIndex": 107,
+      "type": "write",
+      "diskSeq": 264,
+      "file": "wal",
+      "bytesHex": "07000000b00eab4702006b36763938"
+    },
+    {
+      "i": 362,
+      "opIndex": 107,
+      "type": "ack",
+      "key": "k6",
+      "value": "v98"
+    },
+    {
+      "i": 363,
+      "opIndex": 107,
+      "type": "fsync",
+      "diskSeq": 265,
+      "file": "wal"
+    },
+    {
+      "i": 364,
+      "opIndex": 108,
+      "type": "write",
+      "diskSeq": 266,
+      "file": "wal",
+      "bytesHex": "07000000c891192202006b35763939"
+    },
+    {
+      "i": 365,
+      "opIndex": 108,
+      "type": "ack",
+      "key": "k5",
+      "value": "v99"
+    },
+    {
+      "i": 366,
+      "opIndex": 108,
+      "type": "fsync",
+      "diskSeq": 267,
+      "file": "wal"
+    },
+    {
+      "i": 367,
+      "opIndex": 109,
+      "type": "write",
+      "diskSeq": 268,
+      "file": "wal",
+      "bytesHex": "080000006393d73102006b3376313030"
+    },
+    {
+      "i": 368,
+      "opIndex": 109,
+      "type": "ack",
+      "key": "k3",
+      "value": "v100"
+    },
+    {
+      "i": 369,
+      "opIndex": 109,
+      "type": "fsync",
+      "diskSeq": 269,
+      "file": "wal"
+    },
+    {
+      "i": 370,
+      "opIndex": 110,
+      "type": "write",
+      "diskSeq": 270,
+      "file": "wal",
+      "bytesHex": "0800000025d9700102006b3076313031"
+    },
+    {
+      "i": 371,
+      "opIndex": 110,
+      "type": "ack",
+      "key": "k0",
+      "value": "v101"
+    },
+    {
+      "i": 372,
+      "opIndex": 110,
+      "type": "fsync",
+      "diskSeq": 271,
+      "file": "wal"
+    },
+    {
+      "i": 373,
+      "opIndex": 111,
+      "type": "write",
+      "diskSeq": 272,
+      "file": "wal",
+      "bytesHex": "080000002fa119a502006b3176313032"
+    },
+    {
+      "i": 374,
+      "opIndex": 111,
+      "type": "ack",
+      "key": "k1",
+      "value": "v102"
+    },
+    {
+      "i": 375,
+      "opIndex": 111,
+      "type": "fsync",
+      "diskSeq": 273,
+      "file": "wal"
+    },
+    {
+      "i": 376,
+      "opIndex": 112,
+      "type": "write",
+      "diskSeq": 274,
+      "file": "wal",
+      "bytesHex": "0800000009b87eef02006b3076313033"
+    },
+    {
+      "i": 377,
+      "opIndex": 112,
+      "type": "ack",
+      "key": "k0",
+      "value": "v103"
+    },
+    {
+      "i": 378,
+      "opIndex": 112,
+      "type": "fsync",
+      "diskSeq": 275,
+      "file": "wal"
+    },
+    {
+      "i": 379,
+      "opIndex": 113,
+      "type": "write",
+      "diskSeq": 276,
+      "file": "wal",
+      "bytesHex": "080000000ad85afe02006b3676313034"
+    },
+    {
+      "i": 380,
+      "opIndex": 113,
+      "type": "ack",
+      "key": "k6",
+      "value": "v104"
+    },
+    {
+      "i": 381,
+      "opIndex": 113,
+      "type": "fsync",
+      "diskSeq": 277,
+      "file": "wal"
+    },
+    {
+      "i": 382,
+      "opIndex": 114,
+      "type": "write",
+      "diskSeq": 278,
+      "file": "wal",
+      "bytesHex": "080000008c347d3b02006b3176313035"
+    },
+    {
+      "i": 383,
+      "opIndex": 114,
+      "type": "ack",
+      "key": "k1",
+      "value": "v105"
+    },
+    {
+      "i": 384,
+      "opIndex": 114,
+      "type": "fsync",
+      "diskSeq": 279,
+      "file": "wal"
+    },
+    {
+      "i": 385,
+      "opIndex": 115,
+      "type": "write",
+      "diskSeq": 280,
+      "file": "wal",
+      "bytesHex": "080000009690342d02006b3776313036"
+    },
+    {
+      "i": 386,
+      "opIndex": 115,
+      "type": "ack",
+      "key": "k7",
+      "value": "v106"
+    },
+    {
+      "i": 387,
+      "opIndex": 115,
+      "type": "fsync",
+      "diskSeq": 281,
+      "file": "wal"
+    },
+    {
+      "i": 388,
+      "opIndex": 116,
+      "type": "write",
+      "diskSeq": 282,
+      "file": "wal",
+      "bytesHex": "08000000c006b3af02006b3376313037"
+    },
+    {
+      "i": 389,
+      "opIndex": 116,
+      "type": "ack",
+      "key": "k3",
+      "value": "v107"
+    },
+    {
+      "i": 390,
+      "opIndex": 116,
+      "type": "fsync",
+      "diskSeq": 283,
+      "file": "wal"
+    },
+    {
+      "i": 391,
+      "opIndex": 117,
+      "type": "write",
+      "diskSeq": 284,
+      "file": "wal",
+      "bytesHex": "08000000f1ee4cb002006b3576313038"
+    },
+    {
+      "i": 392,
+      "opIndex": 117,
+      "type": "ack",
+      "key": "k5",
+      "value": "v108"
+    },
+    {
+      "i": 393,
+      "opIndex": 117,
+      "type": "fsync",
+      "diskSeq": 285,
+      "file": "wal"
+    },
+    {
+      "i": 394,
+      "opIndex": 118,
+      "type": "write",
+      "diskSeq": 286,
+      "file": "wal",
+      "bytesHex": "080000001751ab0f02006b3076313039"
+    },
+    {
+      "i": 395,
+      "opIndex": 118,
+      "type": "ack",
+      "key": "k0",
+      "value": "v109"
+    },
+    {
+      "i": 396,
+      "opIndex": 118,
+      "type": "fsync",
+      "diskSeq": 287,
+      "file": "wal"
+    },
+    {
+      "i": 397,
+      "opIndex": 119,
+      "type": "write",
+      "diskSeq": 288,
+      "file": "wal",
+      "bytesHex": "0800000082578ca702006b3576313130"
+    },
+    {
+      "i": 398,
+      "opIndex": 119,
+      "type": "ack",
+      "key": "k5",
+      "value": "v110"
+    },
+    {
+      "i": 399,
+      "opIndex": 119,
+      "type": "fsync",
+      "diskSeq": 289,
+      "file": "wal"
+    },
+    {
+      "i": 400,
+      "opIndex": 120,
+      "type": "write",
+      "diskSeq": 290,
+      "file": "wal",
+      "bytesHex": "08000000b492cb5f02006b3376313131"
+    },
+    {
+      "i": 401,
+      "opIndex": 120,
+      "type": "ack",
+      "key": "k3",
+      "value": "v111"
+    },
+    {
+      "i": 402,
+      "opIndex": null,
+      "type": "crash",
+      "outcomes": [
+        {
+          "pendingIndex": 0,
+          "kind": "write",
+          "target": "wal",
+          "applied": "torn",
+          "bytesKept": 4,
+          "bytesTotal": 16
+        }
+      ]
+    },
+    {
+      "i": 403,
+      "opIndex": null,
+      "type": "truncate",
+      "diskSeq": 291,
+      "file": "wal.tmp"
+    },
+    {
+      "i": 404,
+      "opIndex": null,
+      "type": "write",
+      "diskSeq": 292,
+      "file": "wal.tmp",
+      "bytesHex": "070000000179d0ac02006b3576383207000000c0deb55402006b3176383307000000634bd1ca02006b31763834070000001bd463af02006b32763835070000007dda011302006b3476383607000000bc7d64eb02006b30763837070000002d60db7b02006b3076383807000000bb50dc0c02006b30763839070000005ed91b6c02006b3076393007000000c8e91c1b02006b3076393107000000252f770d02006b3476393207000000e48812f502006b3076393307000000108a14e402006b3476393407000000b44acda402006b31763935070000003ceb1a0a02006b3476393607000000fd4c7ff202006b3076393707000000b00eab4702006b3676393807000000c891192202006b35763939080000006393d73102006b33763130300800000025d9700102006b3076313031080000002fa119a502006b31763130320800000009b87eef02006b3076313033080000000ad85afe02006b3676313034080000008c347d3b02006b3176313035080000009690342d02006b377631303608000000c006b3af02006b337631303708000000f1ee4cb002006b3576313038080000001751ab0f02006b30763130390800000082578ca702006b3576313130"
+    },
+    {
+      "i": 405,
+      "opIndex": null,
+      "type": "fsync",
+      "diskSeq": 293,
+      "file": "wal.tmp"
+    },
+    {
+      "i": 406,
+      "opIndex": null,
+      "type": "rename",
+      "diskSeq": 294,
+      "from": "wal.tmp",
+      "to": "wal"
+    },
+    {
+      "i": 407,
+      "opIndex": null,
+      "type": "fsyncDir",
+      "diskSeq": 295
+    },
+    {
+      "i": 408,
+      "opIndex": null,
+      "type": "recover",
+      "ok": true,
+      "state": {
+        "k0": "v109",
+        "k1": "v105",
+        "k2": "v85",
+        "k3": "v107",
+        "k4": "v96",
+        "k5": "v110",
+        "k6": "v104",
+        "k7": "v106"
+      }
+    }
+  ],
+  "result": {
+    "passed": false,
+    "signature": "STALE_VALUE",
+    "key": "k3",
+    "message": "Recovered stale value \"v107\" for key \"k3\" (expected \"v111\")"
+  },
+  "stats": {
+    "seedsTried": 3,
+    "shrinkExecutions": 0,
+    "originalOps": 174,
+    "minimalOps": null
+  }
+}

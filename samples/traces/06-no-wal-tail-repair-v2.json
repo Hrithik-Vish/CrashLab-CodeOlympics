@@ -1,0 +1,1156 @@
+{
+  "fileVersion": 1,
+  "bugs": {
+    "ackBeforeFsync": false,
+    "noCrcCheck": false,
+    "truncateBeforeSnapshotDurable": false,
+    "noDirFsyncAfterRename": false,
+    "snapshotInPlace": false,
+    "noWalTailRepair": true
+  },
+  "seed": 5,
+  "original": {
+    "traceVersion": 2,
+    "seed": 5,
+    "cycles": [
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v1"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v2"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v3"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v4"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v5"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v6"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v7"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v8"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v9"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v10"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v11"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v12"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v13"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v14"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v15"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v16"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v17"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v18"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v19"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v20"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v21"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v22"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v23"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v24"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v25"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v26"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v27"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v28"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v29"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v30"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v31"
+          },
+          {
+            "type": "checkpoint"
+          }
+        ],
+        "crashBeforeDiskOp": 54,
+        "crashDecisions": [
+          {
+            "keep": "torn",
+            "tornBytes": 10
+          }
+        ],
+        "recoveryCrashes": [
+          {
+            "crashBeforeDiskOp": 3,
+            "crashDecisions": [
+              {
+                "keep": "all"
+              },
+              {
+                "keep": "none"
+              },
+              {
+                "keep": "torn",
+                "tornBytes": 6
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v32"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v33"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v34"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v35"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v36"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v37"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v38"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v39"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v40"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v41"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v42"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v43"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v44"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v45"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v46"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v47"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v48"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v49"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v50"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v51"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v52"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v53"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v54"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v55"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v56"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v57"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v58"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v59"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v60"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v61"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v62"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v63"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v64"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v65"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v66"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v67"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v68"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v69"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v70"
+          }
+        ],
+        "crashBeforeDiskOp": 34,
+        "crashDecisions": [
+          {
+            "keep": "torn",
+            "tornBytes": 7
+          },
+          {
+            "keep": "none"
+          }
+        ],
+        "recoveryCrashes": [
+          {
+            "crashBeforeDiskOp": 1,
+            "crashDecisions": [
+              {
+                "keep": "torn",
+                "tornBytes": 16
+              },
+              {
+                "keep": "none"
+              },
+              {
+                "keep": "none"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v71"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v72"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v73"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v74"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v75"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v76"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v77"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v78"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v79"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v80"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v81"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v82"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v83"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v84"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v85"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v86"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v87"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v88"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v89"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v90"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v91"
+          }
+        ],
+        "crashBeforeDiskOp": 34,
+        "crashDecisions": [
+          {
+            "keep": "all"
+          },
+          {
+            "keep": "torn",
+            "tornBytes": 18
+          },
+          {
+            "keep": "all"
+          },
+          {
+            "keep": "torn",
+            "tornBytes": 16
+          },
+          {
+            "keep": "torn",
+            "tornBytes": 9
+          },
+          {
+            "keep": "all"
+          },
+          {
+            "keep": "all"
+          }
+        ],
+        "recoveryCrashes": []
+      },
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v92"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v93"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v94"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v95"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v96"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v97"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v98"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v99"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v100"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v101"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v102"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v103"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v104"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v105"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v106"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v107"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v108"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v109"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v110"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v111"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v112"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v113"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v114"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v115"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v116"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v117"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v118"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v119"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v120"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v121"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v122"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v123"
+          }
+        ],
+        "crashBeforeDiskOp": 74,
+        "crashDecisions": [
+          {
+            "keep": "torn",
+            "tornBytes": 8
+          },
+          {
+            "keep": "none"
+          },
+          {
+            "keep": "none"
+          },
+          {
+            "keep": "none"
+          }
+        ],
+        "recoveryCrashes": [
+          {
+            "crashBeforeDiskOp": 4,
+            "crashDecisions": [
+              {
+                "keep": "none"
+              },
+              {
+                "keep": "torn",
+                "tornBytes": 3
+              },
+              {
+                "keep": "none"
+              },
+              {
+                "keep": "torn",
+                "tornBytes": 20
+              },
+              {
+                "keep": "all"
+              }
+            ]
+          },
+          {
+            "crashBeforeDiskOp": 0,
+            "crashDecisions": [
+              {
+                "keep": "none"
+              },
+              {
+                "keep": "none"
+              },
+              {
+                "keep": "all"
+              },
+              {
+                "keep": "all"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v124"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v125"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v126"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v127"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v128"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v129"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v130"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v131"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v132"
+          },
+          {
+            "type": "put",
+            "key": "k7",
+            "value": "v133"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v134"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v135"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v136"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v137"
+          },
+          {
+            "type": "put",
+            "key": "k4",
+            "value": "v138"
+          },
+          {
+            "type": "checkpoint"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v139"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v140"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v141"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v142"
+          },
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v143"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v144"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v145"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v146"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "v147"
+          },
+          {
+            "type": "put",
+            "key": "k3",
+            "value": "v148"
+          },
+          {
+            "type": "put",
+            "key": "k2",
+            "value": "v149"
+          },
+          {
+            "type": "put",
+            "key": "k5",
+            "value": "v150"
+          }
+        ],
+        "crashBeforeDiskOp": 9,
+        "crashDecisions": [
+          {
+            "keep": "torn",
+            "tornBytes": 17
+          },
+          {
+            "keep": "torn",
+            "tornBytes": 4
+          },
+          {
+            "keep": "none"
+          },
+          {
+            "keep": "none"
+          }
+        ],
+        "recoveryCrashes": [
+          {
+            "crashBeforeDiskOp": 1,
+            "crashDecisions": [
+              {
+                "keep": "none"
+              },
+              {
+                "keep": "all"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "minimal": {
+    "traceVersion": 2,
+    "seed": null,
+    "cycles": [
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v"
+          },
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "v"
+          }
+        ],
+        "crashBeforeDiskOp": 3,
+        "crashDecisions": [
+          {
+            "keep": "torn",
+            "tornBytes": 1
+          }
+        ],
+        "recoveryCrashes": []
+      },
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k6",
+            "value": "v126"
+          }
+        ],
+        "crashBeforeDiskOp": 2,
+        "crashDecisions": [],
+        "recoveryCrashes": []
+      }
+    ]
+  },
+  "events": [
+    {
+      "i": 0,
+      "opIndex": 0,
+      "type": "write",
+      "diskSeq": 0,
+      "file": "wal",
+      "bytesHex": "05000000c0c51ac802006b3676"
+    },
+    {
+      "i": 1,
+      "opIndex": 0,
+      "type": "fsync",
+      "diskSeq": 1,
+      "file": "wal"
+    },
+    {
+      "i": 2,
+      "opIndex": 0,
+      "type": "ack",
+      "key": "k6",
+      "value": "v"
+    },
+    {
+      "i": 3,
+      "opIndex": 1,
+      "type": "write",
+      "diskSeq": 2,
+      "file": "wal",
+      "bytesHex": "050000004662409e02006b3076"
+    },
+    {
+      "i": 4,
+      "opIndex": null,
+      "type": "crash",
+      "outcomes": [
+        {
+          "pendingIndex": 0,
+          "kind": "write",
+          "target": "wal",
+          "applied": "torn",
+          "bytesKept": 1,
+          "bytesTotal": 13
+        }
+      ]
+    },
+    {
+      "i": 5,
+      "opIndex": null,
+      "type": "recover",
+      "ok": true,
+      "state": {
+        "k6": "v"
+      }
+    },
+    {
+      "i": 6,
+      "opIndex": 2,
+      "type": "write",
+      "diskSeq": 3,
+      "file": "wal",
+      "bytesHex": "08000000a4db622202006b3676313236"
+    },
+    {
+      "i": 7,
+      "opIndex": 2,
+      "type": "fsync",
+      "diskSeq": 4,
+      "file": "wal"
+    },
+    {
+      "i": 8,
+      "opIndex": 2,
+      "type": "ack",
+      "key": "k6",
+      "value": "v126"
+    },
+    {
+      "i": 9,
+      "opIndex": null,
+      "type": "crash",
+      "outcomes": []
+    },
+    {
+      "i": 10,
+      "opIndex": null,
+      "type": "recover",
+      "ok": true,
+      "state": {
+        "k6": "v"
+      }
+    }
+  ],
+  "result": {
+    "passed": false,
+    "signature": "STALE_VALUE",
+    "key": "k6",
+    "message": "Recovered stale value \"v\" for key \"k6\" (expected \"v126\")"
+  },
+  "stats": {
+    "seedsTried": 6,
+    "shrinkExecutions": 0,
+    "originalOps": 169,
+    "minimalOps": 3
+  }
+}

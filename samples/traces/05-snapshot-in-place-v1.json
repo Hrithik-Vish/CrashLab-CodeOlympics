@@ -1,0 +1,182 @@
+{
+  "fileVersion": 1,
+  "bugs": {
+    "ackBeforeFsync": false,
+    "noCrcCheck": false,
+    "truncateBeforeSnapshotDurable": false,
+    "noDirFsyncAfterRename": false,
+    "snapshotInPlace": true,
+    "noWalTailRepair": false
+  },
+  "seed": null,
+  "original": {
+    "traceVersion": 1,
+    "seed": null,
+    "ops": [
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v1"
+      },
+      {
+        "type": "checkpoint"
+      },
+      {
+        "type": "put",
+        "key": "k1",
+        "value": "v2"
+      },
+      {
+        "type": "checkpoint"
+      }
+    ],
+    "crashBeforeDiskOp": 11,
+    "crashDecisions": [
+      {
+        "keep": "all"
+      },
+      {
+        "keep": "torn",
+        "tornBytes": 6
+      }
+    ]
+  },
+  "minimal": null,
+  "events": [
+    {
+      "i": 0,
+      "opIndex": 0,
+      "type": "write",
+      "diskSeq": 0,
+      "file": "wal",
+      "bytesHex": "06000000704bfd1c02006b307631"
+    },
+    {
+      "i": 1,
+      "opIndex": 0,
+      "type": "fsync",
+      "diskSeq": 1,
+      "file": "wal"
+    },
+    {
+      "i": 2,
+      "opIndex": 0,
+      "type": "ack",
+      "key": "k0",
+      "value": "v1"
+    },
+    {
+      "i": 3,
+      "opIndex": 1,
+      "type": "truncate",
+      "diskSeq": 2,
+      "file": "snapshot"
+    },
+    {
+      "i": 4,
+      "opIndex": 1,
+      "type": "write",
+      "diskSeq": 3,
+      "file": "snapshot",
+      "bytesHex": "0a000000b5deeea70100000002006b30020000007631"
+    },
+    {
+      "i": 5,
+      "opIndex": 1,
+      "type": "fsync",
+      "diskSeq": 4,
+      "file": "snapshot"
+    },
+    {
+      "i": 6,
+      "opIndex": 1,
+      "type": "truncate",
+      "diskSeq": 5,
+      "file": "wal"
+    },
+    {
+      "i": 7,
+      "opIndex": 1,
+      "type": "fsync",
+      "diskSeq": 6,
+      "file": "wal"
+    },
+    {
+      "i": 8,
+      "opIndex": 2,
+      "type": "write",
+      "diskSeq": 7,
+      "file": "wal",
+      "bytesHex": "06000000fd70368402006b317632"
+    },
+    {
+      "i": 9,
+      "opIndex": 2,
+      "type": "fsync",
+      "diskSeq": 8,
+      "file": "wal"
+    },
+    {
+      "i": 10,
+      "opIndex": 2,
+      "type": "ack",
+      "key": "k1",
+      "value": "v2"
+    },
+    {
+      "i": 11,
+      "opIndex": 3,
+      "type": "truncate",
+      "diskSeq": 9,
+      "file": "snapshot"
+    },
+    {
+      "i": 12,
+      "opIndex": 3,
+      "type": "write",
+      "diskSeq": 10,
+      "file": "snapshot",
+      "bytesHex": "14000000de84dc380200000002006b3002000000763102006b31020000007632"
+    },
+    {
+      "i": 13,
+      "opIndex": null,
+      "type": "crash",
+      "outcomes": [
+        {
+          "pendingIndex": 0,
+          "kind": "truncate",
+          "target": "snapshot",
+          "applied": "all"
+        },
+        {
+          "pendingIndex": 1,
+          "kind": "write",
+          "target": "snapshot",
+          "applied": "torn",
+          "bytesKept": 6,
+          "bytesTotal": 32
+        }
+      ]
+    },
+    {
+      "i": 14,
+      "opIndex": null,
+      "type": "recover",
+      "ok": false,
+      "error": "INVALID_SNAPSHOT"
+    }
+  ],
+  "result": {
+    "passed": false,
+    "signature": "RECOVERY_CRASHED",
+    "key": null,
+    "message": "INVALID_SNAPSHOT"
+  },
+  "stats": {
+    "seedsTried": 1,
+    "shrinkExecutions": 0,
+    "originalOps": 4,
+    "minimalOps": null
+  }
+}

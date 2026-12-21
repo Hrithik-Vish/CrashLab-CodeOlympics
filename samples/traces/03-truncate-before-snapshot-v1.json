@@ -1,0 +1,92 @@
+{
+  "fileVersion": 1,
+  "bugs": {
+    "ackBeforeFsync": false,
+    "noCrcCheck": false,
+    "truncateBeforeSnapshotDurable": true,
+    "noDirFsyncAfterRename": false,
+    "snapshotInPlace": false,
+    "noWalTailRepair": false
+  },
+  "seed": null,
+  "original": {
+    "traceVersion": 1,
+    "seed": null,
+    "ops": [
+      {
+        "type": "put",
+        "key": "k0",
+        "value": "v1"
+      },
+      {
+        "type": "checkpoint"
+      }
+    ],
+    "crashBeforeDiskOp": 4,
+    "crashDecisions": []
+  },
+  "minimal": null,
+  "events": [
+    {
+      "i": 0,
+      "opIndex": 0,
+      "type": "write",
+      "diskSeq": 0,
+      "file": "wal",
+      "bytesHex": "06000000704bfd1c02006b307631"
+    },
+    {
+      "i": 1,
+      "opIndex": 0,
+      "type": "fsync",
+      "diskSeq": 1,
+      "file": "wal"
+    },
+    {
+      "i": 2,
+      "opIndex": 0,
+      "type": "ack",
+      "key": "k0",
+      "value": "v1"
+    },
+    {
+      "i": 3,
+      "opIndex": 1,
+      "type": "truncate",
+      "diskSeq": 2,
+      "file": "wal"
+    },
+    {
+      "i": 4,
+      "opIndex": 1,
+      "type": "fsync",
+      "diskSeq": 3,
+      "file": "wal"
+    },
+    {
+      "i": 5,
+      "opIndex": null,
+      "type": "crash",
+      "outcomes": []
+    },
+    {
+      "i": 6,
+      "opIndex": null,
+      "type": "recover",
+      "ok": true,
+      "state": {}
+    }
+  ],
+  "result": {
+    "passed": false,
+    "signature": "ACKED_KEY_LOST",
+    "key": "k0",
+    "message": "Acked key \"k0\" is missing after recovery"
+  },
+  "stats": {
+    "seedsTried": 1,
+    "shrinkExecutions": 0,
+    "originalOps": 2,
+    "minimalOps": null
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "trace": {
+    "traceVersion": 2,
+    "seed": null,
+    "cycles": [
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "safe"
+          },
+          {
+            "type": "put",
+            "key": "k1",
+            "value": "torn-me"
+          }
+        ],
+        "crashBeforeDiskOp": 3,
+        "crashDecisions": [
+          {
+            "keep": "torn",
+            "tornBytes": 5
+          }
+        ],
+        "recoveryCrashes": [
+          {
+            "crashBeforeDiskOp": 2,
+            "crashDecisions": [
+              {
+                "keep": "all"
+              },
+              {
+                "keep": "torn",
+                "tornBytes": 3
+              }
+            ]
+          },
+          {
+            "crashBeforeDiskOp": 4,
+            "crashDecisions": [
+              {
+                "keep": "none"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ops": [
+          {
+            "type": "put",
+            "key": "k0",
+            "value": "updated"
+          }
+        ],
+        "crashBeforeDiskOp": 2,
+        "crashDecisions": [],
+        "recoveryCrashes": []
+      }
+    ]
+  },
+  "bugs": {
+    "ackBeforeFsync": false,
+    "noCrcCheck": false,
+    "truncateBeforeSnapshotDurable": false,
+    "noDirFsyncAfterRename": false,
+    "snapshotInPlace": false,
+    "noWalTailRepair": false
+  }
+}

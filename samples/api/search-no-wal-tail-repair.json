@@ -1,0 +1,13 @@
+{
+  "bugs": {
+    "ackBeforeFsync": false,
+    "noCrcCheck": false,
+    "truncateBeforeSnapshotDurable": false,
+    "noDirFsyncAfterRename": false,
+    "snapshotInPlace": false,
+    "noWalTailRepair": true
+  },
+  "firstSeed": 0,
+  "seedCount": 200,
+  "maxOps": 200
+}
