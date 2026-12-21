@@ -1,0 +1,157 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterAll, describe, expect, it } from "vitest";
+import { generateTrace } from "../../src/generator.js";
+import type { TraceFile } from "../../src/types.js";
+
+const directory = mkdtempSync(join(tmpdir(), "crashlab-"));
+afterAll(() => rmSync(directory, { recursive: true, force: true }));
+
+const RESULT_LINE =
+  /^RESULT: (PASS|FAIL) seed=(\d+|-) signature=([A-Z_]+|none) originalOps=(\d+|-) minimalOps=(\d+|-) executions=(\d+|-)$/;
+
+// Absolute paths, so that a run can use a temporary working directory.
+const TSX = pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href;
+const CLI = resolve("src/cli.ts");
+
+function crashlab(...args: string[]) {
+  return crashlabIn(process.cwd(), ...args);
+}
+
+function crashlabIn(cwd: string, ...args: string[]) {
+  const run = spawnSync(process.execPath, ["--import", TSX, CLI, ...args], {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+  const last = run.stdout.trimEnd().split("\n").at(-1) ?? "";
+  return { status: run.status, last, stdout: run.stdout };
+}
+
+describe("cli", { timeout: 30000 }, () => {
+  it("runs the demo, then passes the same seed with --fixed", () => {
+    const out = join(directory, "nested", "trace.json");
+    const demo = crashlab("--demo", "--out", out);
+    expect(demo.status).toBe(0);
+    const match = RESULT_LINE.exec(demo.last);
+    expect(match?.[1]).toBe("FAIL");
+
+    const file = JSON.parse(readFileSync(out, "utf8")) as TraceFile;
+    expect(file.fileVersion).toBe(1);
+    expect(file.bugs.ackBeforeFsync).toBe(true);
+    expect(file.seed).toBe(Number(match?.[2]));
+    expect(file.minimal?.ops.length).toBe(file.stats.minimalOps);
+    expect(file.stats.shrinkExecutions).toBe(Number(match?.[6]));
+    expect(file.result.passed).toBe(false);
+    expect(demo.stdout).toContain("crash before fsync(wal)");
+    if (!file.result.passed) {
+      expect(demo.stdout).toContain(
+        `failure ${file.result.signature}: ${file.result.key}`,
+      );
+    }
+
+    const fixed = crashlab("--demo", "--fixed", "--seed", `${file.seed}`);
+    expect(fixed.status).toBe(0);
+    expect(fixed.last).toMatch(RESULT_LINE);
+    expect(fixed.last).toContain(`RESULT: PASS seed=${file.seed} `);
+  });
+
+  it("exits 1 for a failure without --demo", () => {
+    const out = join(directory, "bug.json");
+    const run = crashlab("--bug", "ackBeforeFsync", "--out", out);
+    expect(run.status).toBe(1);
+    expect(run.last).toMatch(RESULT_LINE);
+    expect(existsSync(out)).toBe(true);
+  });
+
+  it("passes a search without writing a file", () => {
+    const out = join(directory, "none.json");
+    for (const args of [["--fixed"], ["--demo", "--fixed"]]) {
+      const run = crashlab(...args, "--seeds", "20", "--out", out);
+      expect(run.status).toBe(0);
+      expect(run.last).toBe(
+        "RESULT: PASS seed=- signature=none originalOps=- minimalOps=- executions=-",
+      );
+    }
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it("writes stats in both modes", () => {
+    for (const full of [false, true]) {
+      const args = ["--stats", "--seeds", "30", ...(full ? ["--full"] : [])];
+      const run = crashlabIn(directory, ...args);
+      expect(run.status).toBe(0);
+      expect(run.last).toBe(
+        "RESULT: PASS seed=- signature=none originalOps=- minimalOps=- executions=-",
+      );
+      const report = JSON.parse(
+        readFileSync(join(directory, "out", "stats.json"), "utf8"),
+      );
+      expect(report.full).toBe(full);
+      expect(report.bugs).toHaveLength(5);
+    }
+  });
+
+  it("exhaustively checks a small fixed trace", () => {
+    const run = crashlab(
+      "--exhaustive",
+      "--fixed",
+      "--seed",
+      "2",
+      "--ops",
+      "1",
+    );
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain("EXHAUSTIVE: PASS");
+    expect(run.last).toBe(
+      "RESULT: PASS seed=2 signature=none originalOps=1 minimalOps=- executions=-",
+    );
+  });
+
+  it("allows checkpoint traces with --ops 6", () => {
+    expect(
+      generateTrace(0, { maxOps: 6 }).ops.some(
+        (op) => op.type === "checkpoint",
+      ),
+    ).toBe(true);
+    const run = crashlab(
+      "--exhaustive",
+      "--fixed",
+      "--seed",
+      "0",
+      "--ops",
+      "6",
+    );
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain("EXHAUSTIVE: PASS");
+    expect(run.last).toBe(
+      "RESULT: PASS seed=0 signature=none originalOps=4 minimalOps=- executions=-",
+    );
+  });
+
+  it("exits 2 for usage errors", () => {
+    const cases = [
+      [],
+      ["--fixed", "--bug", "noCrcCheck"],
+      ["--stats", "--demo"],
+      ["--full"],
+      ["--fixed", "--full"],
+      ["--bug", "nope"],
+      ["--fixed", "--seeds", "0"],
+      ["--fixed", "--ops", "0"],
+      ["--fixed", "--seed", "1.5"],
+      ["--exhaustive"],
+      ["--exhaustive", "--fixed", "--seed", "1", "--ops", "7"],
+      ["--unknown"],
+    ];
+    for (const args of cases) {
+      const run = crashlab(...args);
+      expect(run.status, args.join(" ")).toBe(2);
+      expect(run.stdout).not.toContain("RESULT:");
+    }
+  });
+});
